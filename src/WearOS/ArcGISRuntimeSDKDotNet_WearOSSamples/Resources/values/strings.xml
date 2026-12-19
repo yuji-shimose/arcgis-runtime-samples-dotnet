@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">ArcGIS Watch Map</string>
+  <string name="zoom_in">Zoom in</string>
+  <string name="zoom_out">Zoom out</string>
+  <string name="my_location">My location</string>
+  <string name="location_denied">Location permission denied</string>
+  <string name="api_key_missing">Set ApiKey in MainActivity.cs</string>
+</resources>

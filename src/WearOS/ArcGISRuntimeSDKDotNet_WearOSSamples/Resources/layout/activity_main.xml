@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full-screen map with controls kept inside the circular safe area of a round watch face. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+  <FrameLayout
+      android:id="@+id/map_container"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent" />
+
+  <androidx.wear.widget.BoxInsetLayout
+      android:layout_width="match_parent"
+      android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_horizontal|bottom"
+        app:layout_boxedEdges="all"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+      <TextView
+          android:id="@+id/status_text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="4dp"
+          android:background="#99000000"
+          android:paddingHorizontal="6dp"
+          android:textColor="#FFFFFF"
+          android:textSize="11sp"
+          android:visibility="gone" />
+
+      <LinearLayout
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/zoom_out_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/round_button"
+            android:contentDescription="@string/zoom_out"
+            android:text="−"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/locate_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginHorizontal="6dp"
+            android:background="@drawable/round_button"
+            android:contentDescription="@string/my_location"
+            android:text="◎"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/zoom_in_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/round_button"
+            android:contentDescription="@string/zoom_in"
+            android:text="+"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+      </LinearLayout>
+    </LinearLayout>
+  </androidx.wear.widget.BoxInsetLayout>
+</FrameLayout>
