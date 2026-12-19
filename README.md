@@ -16,6 +16,8 @@ This project contains samples for the ArcGIS Runtime SDK for .NET - Desktop, Sto
   * Windows Phone: src\Phone\ArcGISRuntimeSDKDotNet_PhoneSamples.sln  
 	   - In Visual Studio go to Build > Configuration Manager.  Select the appropriate active solution platform.  If deploying to a device, use ARM.  If deploying to the emulator, use x86.
 	   - Clean, build, and run the application.
+  * Wear OS (Pixel Watch): src\WearOS\ArcGISRuntimeSDKDotNet_WearOSSamples.sln
+    - Requires the .NET 10 SDK with the Android workload. See src/WearOS/README.md.
   * Windows Store: src\Store\ArcGISRuntimeSDKDotNet_StoreSamples.sln  
     - In Visual Studio go to Build > Configuration Manager.  Select the appropriate active solution platform.  If deploying to a Windows RT 8.1 device, use ARM.  If deploying to a Windows 8.1 device (or simulator), select the appropriate processor type, x86 or x64.  
     - Clean, build, and run the application.
