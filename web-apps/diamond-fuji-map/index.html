@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ダイヤモンド富士・パール富士マップ</title>
-<meta name="claude:search" content="富士山の山頂に太陽が重なるダイヤモンド富士と、月が重なるパール富士が、いつどこで見られるかを計算する地図。日付を選ぶとその日に見える地点を線で描き、地図をクリックするとその場所で1年のうち見られる日と時刻、月齢、空の明るさを一覧にする。太陽は夕焼け色、月は夜の青で塗り分けたLeaflet地図。">
+<meta name="claude:search" content="富士山の山頂に太陽が重なるダイヤモンド富士と、月が重なるパール富士が、いつどこで見られるかを計算する地図。日付を選ぶとその日に見える地点を線で描き、地名・住所の検索、緯度経度、現在地、地図のクリックで場所を指定すると、次に見られる日と1年間の日時、月齢、空の明るさを一覧にする。太陽は夕焼け色、月は夜の青で塗り分けたLeaflet地図。">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
@@ -75,6 +75,16 @@ path.blk{stroke:#fff;fill:#e03131}
 #bmmsg{margin-top:4px;color:var(--mute);font-size:12px;line-height:1.4}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
 :root[data-theme=dark] #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+.smsg{font-size:13px;color:var(--mute);margin-top:6px;min-height:0}
+.smsg:empty{display:none}
+#place{flex:1 1 160px}
+.cand{display:grid;gap:6px;margin-top:6px}
+.cand:empty{display:none}
+.cand button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:start;font-size:15px;min-height:44px}
+.cand small{color:var(--mute);font-size:12px;flex:none}
+.next{background:var(--top);color:#fff;border-radius:10px;padding:12px 14px;margin-top:10px;display:grid;gap:2px}
+.next b{font-size:24px;line-height:1.2;font-weight:900}
+.next span{font-size:14px}
 path.ct{stroke:var(--mute);fill:var(--mute)}
 .hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;pointer-events:none;white-space:nowrap}
 #busy{display:none;color:var(--mute);font-size:13px;margin-left:4px}
@@ -120,11 +130,19 @@ body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
 <div class="leg" id="leg"></div>
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
 
-<h2>観測地点で見られる日</h2>
+<h2>場所から日付を調べる</h2>
+<form id="sf" class="row" role="search">
+<input type="search" id="place" placeholder="地名・住所・緯度,経度" aria-label="場所（地名・住所・緯度,経度）" autocomplete="off" enterkeyhint="search">
+<button type="submit" class="pri">検索</button>
+<button type="button" id="here">現在地</button>
+</form>
+<div class="smsg" id="smsg"></div>
+<div class="cand" id="cand"></div>
 <label class="f">撮影地<select id="spot"><option value="">地図をクリックして選ぶ</option></select></label>
+<label class="f">期間<select id="per"></select></label>
 <label class="f">目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
-<div class="geo" id="geo">地図をクリックするか、撮影地を選んでください。</div>
+<div class="geo" id="geo">場所を検索するか、地図をクリックするか、撮影地を選んでください。</div>
 <div class="res" id="res"></div>
 
 <p class="note">太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。<br>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
@@ -287,23 +305,85 @@ function calcObs(){
   }
   $('geo').innerHTML=`<b style="color:var(--ink)">${esc(o.name||'選んだ地点')}</b>　${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°・山頂の見かけの仰角 ${s.el.toFixed(2)}°${vis}`;
   hiddenObs=v&&!v.ok;
-  const y=+$('date').value.slice(0,4)||new Date().getFullYear();
-  let gs=Diamond.yearFor(o.lat,o.lon,h,y,body).map(g=>g.best);
+  const per=$('per').value||'next',now=new Date(),y0=now.getFullYear();
+  const t0=Diamond.jst0(y0,now.getMonth()+1,now.getDate());
+  let gs,y,label;
+  if(per==='next'){
+    gs=[y0,y0+1].flatMap(yy=>Diamond.yearFor(o.lat,o.lon,h,yy,body).map(g=>g.best)).filter(b=>b.t>=t0&&b.t<t0+366*864e5);
+    y=y0;label='今日から1年間';
+  }else{y=+per;gs=Diamond.yearFor(o.lat,o.lon,h,y,body).map(g=>g.best);label=y+'年'}
   let hidden=0;
   if(body==='moon'&&st.flt){const n=gs.length;gs=gs.filter(b=>b.phase.illum>=.05&&b.sunAlt<0);hidden=n-gs.length}
   rows=gs;
-  const head=(hiddenObs?'<div class="sum">この地点からは山頂が見えないため、下の日時は計算上の参考です。</div>':'')+`<div class="sum">${y}年に${esc(x.name)}が見られる日（中心が山頂に最も近い日）${hidden?`<br>見えにくい ${hidden} 回を除いています`:''}</div>`;
-  $('res').innerHTML=gs.length?head+gs.map(b=>{
+  const head=(hiddenObs?'<div class="sum">この地点からは山頂が見えないため、下の日時は計算上の参考です。</div>':'')+`<div class="sum">${label}に${esc(x.name)}が見られる日（中心が山頂に最も近い日）${hidden?`<br>見えにくい ${hidden} 回を除いています`:''}</div>`;
+  const nx=per==='next'&&gs[0]?gs[0]:null;
+  const next=nx?`<div class="next"><span>次に見られるのは</span><b>${nx.y!==y0?nx.y+'年':''}${nx.m}月${nx.d}日（${WD[new Date(Date.UTC(nx.y,nx.m-1,nx.d)).getUTCDay()]}）${hm(nx.t)}ごろ</b><span>${(()=>{const n=Math.round((Date.UTC(nx.y,nx.m-1,nx.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);return n===0?'今日です':n===1?'明日です':'あと '+n+' 日'})()}・${nx.rise?x.rise:x.set}</span></div>`:'';
+  $('res').innerHTML=gs.length?next+head+gs.map(b=>{
     const wd=WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()],k=b.rise?x.rise:x.set,col=b.rise?x.c[0]:x.c[1];
     const pos=Math.max(0,Math.min(100,50+b.diff/1.0*50)),ad=Math.abs(b.diff);
     const how=ad<=.27?'山頂に重なる':'山頂をかすめる程度';
     const mo=b.phase?`<br>${moonIcon(b.phase)}月齢 ${b.phase.age.toFixed(1)}・輝面 ${Math.round(b.phase.illum*100)}%　<span class="tag">空：${sky(b.sunAlt)}</span>`:'';
-    return `<div class="card${hiddenObs?' dim':''}"><span class="k" style="background:${col}">${k}</span><span class="tag">${how}</span><div class="d">${b.m}月${b.d}日（${wd}）${hm(b.t)}<small>ごろ</small></div>
+    return `<div class="card${hiddenObs?' dim':''}"><span class="k" style="background:${col}">${k}</span><span class="tag">${how}</span><div class="d">${per==='next'&&b.y!==y0?b.y+'年':''}${b.m}月${b.d}日（${wd}）${hm(b.t)}<small>ごろ</small></div>
 <div class="bar" title="中心と山頂の高さのずれ（左が下、右が上）"><i style="left:${pos}%"></i></div>
 <p>${body==='sun'?'太陽':'月'}の中心は山頂より ${ad.toFixed(2)}° ${b.diff>0?'上':'下'}（${body==='sun'?'太陽':'月'}の半径は約0.26°）${mo}</p></div>`}).join('')
-  :head.replace(/が見られる日.*?）/,'')+`<div class="card"><div class="d" style="font-size:18px">${y}年は見られる日がありません</div><p>この地点から富士山頂の方向に、${body==='sun'?'太陽':'月'}が地平線近くで重なる日がありません。${body==='sun'?'富士山のほぼ東か西（方位 約60〜120° または 約240〜300°）の地点で見られます。':'月は太陽より南北に広く動くので、範囲はやや広がります。'}</p></div>`;
+  :`<div class="card"><div class="d" style="font-size:18px">${label}は見られる日がありません</div><p>この地点から富士山頂の方向に、${body==='sun'?'太陽':'月'}が地平線近くで重なる日がありません。${body==='sun'?'富士山のほぼ東か西（方位 約60〜120° または 約240〜300°）の地点で見られます。':'月は太陽より南北に広く動くので、範囲はやや広がります。'}</p></div>`;
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
+// 期間の選択肢
+{const y=new Date().getFullYear();$('per').innerHTML=`<option value="next">今日から1年間</option>`+[y,y+1,y+2].map(v=>`<option value="${v}">${v}年</option>`).join('')}
+$('per').addEventListener('change',()=>{st.per=$('per').value;save();if(st.obs)calcObs()});
+
+// 場所を指定する：検索・緯度経度・現在地
+function setPlace(lat,lon,name){
+  $('spot').value='';$('cand').innerHTML='';
+  const z=Diamond.demAt(lat,lon);if(z!=null)$('oh').value=Math.round((z+Diamond.EYE)*10)/10;
+  st.obs={lat,lon,h:+$('oh').value||0,name};save();calcObs();
+  map.flyToBounds(L.latLngBounds([[lat,lon],[FUJI.lat,FUJI.lon]]).pad(.25),{duration:.6,maxZoom:11});
+  if(innerWidth<=860)$('geo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+const fujiKm=(la,lo)=>Diamond.toSummit(la,lo,0).dist/1000;
+const msg=t=>{$('smsg').textContent=t};
+let cands=[];
+function showCands(list){
+  cands=list;
+  $('cand').innerHTML=list.map((c,i)=>`<button type="button" data-i="${i}">${esc(c.name)}<small>富士山から ${fujiKm(c.lat,c.lon).toFixed(0)} km</small></button>`).join('');
+}
+$('cand').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=cands[+b.dataset.i];if(c.si!=null){msg('');$('cand').innerHTML='';pick(c.si)}else{msg('');setPlace(c.lat,c.lon,c.name)}};
+$('sf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('place').value.trim();if(!q)return;
+  $('cand').innerHTML='';
+  // 緯度,経度（例：35.6895, 139.6917）
+  const m=q.replace(/[，、]/g,',').match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if(m){let a=+m[1],b=+m[2];if(a>90)[a,b]=[b,a];
+    if(a<20||a>46||b<122||b>154){msg('日本の範囲の緯度・経度を入れてください（例：35.6895, 139.6917）');return}
+    msg('');setPlace(a,b,'指定した緯度・経度');return}
+  // 撮影地の名前
+  const local=PRE.map(([n,la,lo],i)=>({name:n,lat:la,lon:lo,si:i})).filter(c=>c.name.includes(q));
+  msg('検索中…');
+  let remote=[];
+  try{
+    const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
+    if(!r.ok)throw 0;
+    const seen=new Set();
+    remote=(await r.json()).map(f=>({name:String(f.properties?.title??''),lon:+f.geometry.coordinates[0],lat:+f.geometry.coordinates[1]}))
+      .filter(c=>c.name&&isFinite(c.lat)&&isFinite(c.lon)&&fujiKm(c.lat,c.lon)<300&&!seen.has(c.name+c.lat.toFixed(3))&&seen.add(c.name+c.lat.toFixed(3)))
+      .slice(0,8);
+  }catch(err){
+    if(!local.length){msg('このページでは地名検索を使えません。緯度・経度（例：35.6895, 139.6917）を入れるか、地図をクリックしてください。');return}
+  }
+  const list=[...local,...remote];
+  if(!list.length){msg('富士山から300 km以内で見つかりませんでした。別の言い方で探してください。');return}
+  if(list.length===1){msg('');const c=list[0];c.si!=null?pick(c.si):setPlace(c.lat,c.lon,c.name);return}
+  msg(`${list.length} 件見つかりました。選んでください。`);showCands(list);
+});
+$('here').onclick=()=>{
+  if(!navigator.geolocation){msg('このブラウザでは現在地を使えません。');return}
+  msg('現在地を調べています…');
+  navigator.geolocation.getCurrentPosition(p=>{msg('');setPlace(p.coords.latitude,p.coords.longitude,'現在地')},
+    ()=>msg('現在地を取得できませんでした。このページでは使えないことがあります。地名で検索するか、地図をクリックしてください。'),{timeout:10000,maximumAge:60000});
+};
+
 map.on('click',e=>{$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
   st.obs={lat:e.latlng.lat,lon:e.latlng.lng,h:+$('oh').value||0,name:''};save();calcObs()});
 $('oh').addEventListener('input',()=>{if(st.obs){st.obs.h=+$('oh').value||0;save();calcObs()}});
@@ -327,7 +407,7 @@ get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=
 function start(d){
   st={...st,...(d||{})};
   $('date').value=st.date;$('lh').value=st.lh;if(!$('lh').value)$('lh').value='g';st.lh=$('lh').value;$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
-  legend();setBase(st.bm||'pale');
+  legend();setBase(st.bm||'pale');$('per').value=st.per||'next';if(!$('per').value)$('per').value='next';
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
   drawLines();
 }
