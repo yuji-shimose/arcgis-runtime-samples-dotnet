@@ -4,3 +4,4 @@
 
 - 公開ページ：https://yuji-shimose.github.io/diamond-fuji-map/
 - アプリ本体と説明：[`web-apps/`](web-apps/)（使い方、計算方法、データの出典、Pages の設定手順は [`web-apps/README.md`](web-apps/README.md)）
+- Pixel Watch（Wear OS）版：[`wear-app/`](wear-app/)（時計への入れ方は [`wear-app/README.md`](wear-app/README.md)）
