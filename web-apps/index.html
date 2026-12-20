@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>富士山と日本の Web 地図</title>
+<meta name="description" content="ダイヤモンド富士・パール富士マップと、日本の都道府県マップ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#1a1c1e,#eef0f2);--mute:light-dark(#5b6168,#a6adb4);--line:light-dark(#e1e3e6,#2e3237);--top:#e8552d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+header{background:var(--top);color:#fff;padding:48px 20px 56px}
+header div,main{max-width:960px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:900}
+header p{margin:0;max-width:40em}
+header svg{display:block;width:min(360px,80%);height:auto;margin-top:28px}
+main{padding:28px 20px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+a.app{display:block;border:1px solid var(--line);border-radius:12px;padding:20px;color:inherit;text-decoration:none}
+a.app:hover,a.app:focus-visible{border-color:var(--top)}
+a.app:focus-visible{outline:3px solid var(--top);outline-offset:2px}
+h2{font-size:22px;line-height:1.25;margin:0 0 8px}
+a.app p{margin:0;color:var(--mute)}
+a.app span{display:inline-block;margin-top:14px;font-weight:700;color:var(--top)}
+footer{max-width:960px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header><div>
+<h1>富士山と日本の Web 地図</h1>
+<p>山頂に太陽や月が重なる日を計算する地図と、都道府県のデータ地図です。</p>
+<svg viewBox="0 0 360 120" role="img" aria-label="山頂に太陽が重なる富士山"><circle cx="180" cy="34" r="18" fill="#ffd166"/><path d="M0 120 140 38h80l140 82z" fill="#2f3d4c"/><path d="M140 38h80l22 13-16-4-14 9-14-9-16 8-14-8-16 6-16-4z" fill="#fff"/><g stroke="#ffd166" stroke-width="3" stroke-linecap="round"><path d="M180 6V0M158 14l-5-5M202 14l5-5M150 34h-7M210 34h7"/></g></svg>
+</div></header>
+<main>
+<a class="app" href="diamond-fuji-map/">
+<h2>ダイヤモンド富士・パール富士マップ</h2>
+<p>日付を選ぶと見える場所を、場所を選ぶと見られる日と時刻を計算します。標高データで、手前の地形に隠れる場所も分かります。</p>
+<span>開く →</span>
+</a>
+<a class="app" href="japan-prefectures-map/">
+<h2>日本の都道府県マップ</h2>
+<p>QGIS のレイヤパネルと属性テーブルを再現した地図です。人口・面積・人口密度で色分けします。</p>
+<span>開く →</span>
+</a>
+</main>
+<footer>背景地図・標高・地名検索：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>。境界：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本）。</footer>
+</body>
+</html>

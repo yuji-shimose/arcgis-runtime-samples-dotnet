@@ -10,6 +10,16 @@ python3 -m http.server 8000
 # http://localhost:8000/diamond-fuji-map/ などを開く
 ```
 
+## GitHub Pages で公開する
+
+`.github/workflows/pages.yml` が、`master` に `web-apps/` の変更が入るたびにこのフォルダだけを公開します。最初に一度だけ、次の設定をしてください。
+
+1. 「Actions」タブで、ワークフローを有効にする（フォークでは最初は止まっています）
+2. 「Settings」→「Pages」→「Build and deployment」の「Source」を「GitHub Actions」にする
+3. 「Actions」タブの「Deploy web apps to Pages」で「Run workflow」を押す
+
+公開先は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。トップページ（`web-apps/index.html`）から各アプリを開けます。公開したページは誰でも見られます。
+
 ## diamond-fuji-map：ダイヤモンド富士・パール富士マップ
 
 富士山の山頂に太陽（ダイヤモンド富士）や月（パール富士）が重なって見える場所と日時を計算します。
