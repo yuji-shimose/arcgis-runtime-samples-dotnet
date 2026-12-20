@@ -326,10 +326,11 @@ function meContent(){
   const d=document.createElement('div');d.className='mepop';
   d.innerHTML='<b>現在地</b><br><button type="button" class="pri">ここで見られる日を調べる</button>';
   d.querySelector('button').onclick=()=>{map.closePopup();if(mePos)setPlace(mePos[0],mePos[1],'現在地')};return d}
-$('locb').onclick=()=>{
-  if(meWatch!=null){if(mePos&&!map.getBounds().contains(mePos)){map.setView(mePos,Math.max(map.getZoom(),11));return}locStop();return}
-  if(!navigator.geolocation){locMsg('このブラウザでは現在地を使えません。');return}
-  locState('wait');meFirst=true;locMsg('現在地を調べています…');
+// 現在地はページを開いたときから表示する（ボタンで消したら、次からは表示しない）
+const LK='diamond-fuji-loc',locPref=v=>{try{if(v===undefined)return localStorage.getItem(LK);localStorage.setItem(LK,v)}catch(e){}};
+function locStart(auto){
+  if(!navigator.geolocation){if(!auto)locMsg('このブラウザでは現在地を使えません。');return}
+  locState('wait');meFirst=true;if(!auto)locMsg('現在地を調べています…');
   meWatch=navigator.geolocation.watchPosition(p=>{
     const ll=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||0;mePos=ll;
     if(!meDot){
@@ -337,10 +338,16 @@ $('locb').onclick=()=>{
       meDot=L.marker(ll,{pane:'top',keyboard:false,title:'現在地',icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<span class="me"></span>'})}).bindPopup(meContent).addTo(meLy);
     }else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
     locState('on');
-    if(meFirst){meFirst=false;locMsg('');map.setView(ll,Math.max(map.getZoom(),11))}
-  },e=>{const keep=meDot;if(!keep)locStop();locMsg(e.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください。':'現在地を取得できませんでした。')},
+    if(meFirst){meFirst=false;locMsg('');
+      if(!auto)map.setView(ll,Math.max(map.getZoom(),11));else if(!map.getBounds().contains(ll))map.panTo(ll)}
+  },e=>{if(!meDot)locStop();if(!auto||e.code!==1)locMsg(e.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください。':'現在地を取得できませんでした。')},
   {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
+}
+$('locb').onclick=()=>{
+  if(meWatch!=null){if(mePos&&!map.getBounds().contains(mePos)){map.setView(mePos,Math.max(map.getZoom(),11));return}locStop();locPref('off');return}
+  locPref('on');locStart(false);
 };
+if(locPref()!=='off')locStart(true);
 let playing=false,job=0,rows=[],hiddenObs=false;
 
 function parseDate(){const [y,m,d]=$('date').value.split('-').map(Number);return {y,m,d}}
