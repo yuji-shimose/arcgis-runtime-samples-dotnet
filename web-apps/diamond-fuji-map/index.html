@@ -54,7 +54,7 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .note{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
 .note a{color:inherit}
 .fuji{width:30px;height:24px}
-.lbl{background:none;border:0;box-shadow:none;padding:0;font-size:12px;font-weight:700;color:var(--mute);text-shadow:0 0 3px var(--sea),0 0 3px var(--sea)}
+.lbl{background:none;border:0;box-shadow:none;padding:0;font-size:12px;font-weight:700;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg)}
 .lbl::before{display:none}
 .tm{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;box-shadow:none}
 .tm::before{display:none}
@@ -69,6 +69,12 @@ path.blk{stroke:#fff;fill:#e03131}
 .vis{margin-top:8px;padding:8px 10px;border-radius:8px;border-left:5px solid;background:var(--bg);color:var(--ink)}
 .vis.ok{border-color:#2f9e44}.vis.mid{border-color:#f08c00}.vis.no{border-color:#e03131}
 .card.dim{opacity:.6}
+.bm{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;max-width:min(200px,45vw)}
+.bm label{display:block;font-weight:700;margin-bottom:2px}
+.bm select{min-height:36px;font-size:16px;padding:2px 6px;width:100%}
+#bmmsg{margin-top:4px;color:var(--mute);font-size:12px;line-height:1.4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+:root[data-theme=dark] #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 path.ct{stroke:var(--mute);fill:var(--mute)}
 .hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;pointer-events:none;white-space:nowrap}
 #busy{display:none;color:var(--mute);font-size:13px;margin-left:4px}
@@ -121,7 +127,7 @@ body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
 <div class="geo" id="geo">地図をクリックするか、撮影地を選んでください。</div>
 <div class="res" id="res"></div>
 
-<p class="note">太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。<br>標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
+<p class="note">太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。<br>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
 </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -146,14 +152,48 @@ function moonIcon(ph){
   return `<svg class="moonic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#3b4252"/><path d="M9 1A8 8 0 0 ${o} 9 17A${rx} 8 0 0 ${t} 9 1z" fill="#ffd84d"/></svg>`;
 }
 
-const map=L.map('map',{zoomSnap:.5,minZoom:6,maxZoom:13}).setView([35.4,138.75],8);
+const map=L.map('map',{zoomSnap:.5,minZoom:6,maxZoom:16}).setView([35.4,138.75],8);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 L.control.scale({imperial:false}).addTo(map);
 for(const [n,z] of [['land',300],['ring',350],['lines',420],['top',640]])map.createPane(n).style.zIndex=z;
 
+// 背景地図（地理院タイル）。読み込めないときは、塗り分けた地図（なし）に戻す
+const GSI='https://cyberjapandata.gsi.go.jp/xyz/',GATT='<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>';
+const BASE={
+  pale:['淡色地図','pale/{z}/{x}/{y}.png',5,18,1],
+  std:['標準地図','std/{z}/{x}/{y}.png',5,18,1],
+  relief:['陰影起伏図','hillshademap/{z}/{x}/{y}.png',2,16,0],
+  photo:['写真','seamlessphoto/{z}/{x}/{y}.jpg',2,18,0],
+  none:['なし（塗り分け）']
+};
+let baseLy=null,landLy=null,baseOk=null;
+const BmCtl=L.Control.extend({options:{position:'topright'},onAdd(){
+  const d=L.DomUtil.create('div','bm');
+  d.innerHTML=`<label for="bm">背景地図</label><select id="bm">${Object.entries(BASE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><div id="bmmsg" hidden></div>`;
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});
+new BmCtl().addTo(map);
+function setBase(k){
+  if(!BASE[k]||(k!=='none'&&baseOk===false))k='none';
+  $('bm').value=k;st.bm=k;save();
+  if(baseLy){map.removeLayer(baseLy);baseLy=null}
+  const b=BASE[k];
+  map.getContainer().classList.toggle('inv',!!b[4]);
+  if(k==='none'){if(landLy&&!map.hasLayer(landLy))landLy.addTo(map);return}
+  baseLy=L.tileLayer(GSI+b[1],{minZoom:b[2],maxNativeZoom:b[3],maxZoom:16,attribution:GATT}).addTo(map);
+  if(landLy)map.removeLayer(landLy);
+  if(baseOk)return;
+  // 最初の1枚が届くか確かめる（claude.ai のページでは外部の画像が読み込めない）
+  let got=false;
+  baseLy.once('tileload',()=>{got=true;baseOk=true});
+  setTimeout(()=>{if(!got&&baseLy){baseOk=false;
+    $('bmmsg').hidden=false;$('bmmsg').textContent='このページでは背景地図を読み込めません。GitHub Pages などで開くと表示されます。';
+    $('bm').querySelectorAll('option:not([value=none])').forEach(o=>o.disabled=true);setBase('none')}},6000);
+}
+$('bm').addEventListener('change',()=>setBase($('bm').value));
+
 // 状態（ページ更新時に戻す）
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let st={date:today(),lh:'g',obs:null,body:'sun',flt:true};
+let st={date:today(),lh:'g',bm:'pale',obs:null,body:'sun',flt:true};
 const hot=window.claude?.hot;
 const save=()=>hot?.snapshot(()=>st);
 
@@ -280,14 +320,14 @@ const zcls=()=>map.getContainer().classList.toggle('z10',map.getZoom()>=10);map.
 
 // 地図データ
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
-get('data/land.geojson').then(g=>L.geoJSON(g,{pane:'land',interactive:false,style:{className:'ld',weight:.8}}).addTo(map)).catch(()=>{});
+get('data/land.geojson').then(g=>{landLy=L.geoJSON(g,{pane:'land',interactive:false,style:{className:'ld',weight:.8}});if(!baseLy)landLy.addTo(map)}).catch(()=>{});
 get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=>L.circleMarker(ll,{pane:'ring',radius:3,className:'ct',weight:1,fillOpacity:1,interactive:false})
   .bindTooltip(esc(f.properties.name==='新宿区'?'東京（都庁）':f.properties.name),{permanent:true,direction:'right',offset:[4,0],className:'lbl'})}).addTo(map)).catch(()=>{});
 
 function start(d){
   st={...st,...(d||{})};
   $('date').value=st.date;$('lh').value=st.lh;if(!$('lh').value)$('lh').value='g';st.lh=$('lh').value;$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
-  legend();
+  legend();setBase(st.bm||'pale');
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
   drawLines();
 }
