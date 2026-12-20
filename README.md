@@ -4,5 +4,3 @@
 
 - 公開ページ：https://yuji-shimose.github.io/diamond-fuji-map/
 - アプリ本体と説明：[`web-apps/`](web-apps/)（使い方、計算方法、データの出典、Pages の設定手順は [`web-apps/README.md`](web-apps/README.md)）
-
-このリポジトリは Esri の ArcGIS .NET サンプル集のフォークとして始まりましたが、サンプルは削除し、地図アプリだけを置いています。
