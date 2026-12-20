@@ -54,6 +54,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.wear:wear-input:1.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -10,6 +10,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +43,12 @@ import jp.diamondfuji.watch.calc.Body
 import jp.diamondfuji.watch.data.Event
 import jp.diamondfuji.watch.data.Fmt
 import jp.diamondfuji.watch.data.SPOT_GROUPS
+import jp.diamondfuji.watch.data.Spot
 
 val SUN = Color(0xFFF08C00)
 val MOON = Color(0xFF74C0FC)
 val WARN = Color(0xFFFF8787)
+val FAV = Color(0xFFFFD43B)
 
 @Composable
 fun FujiApp(a: AppModel) {
@@ -51,7 +57,10 @@ fun FujiApp(a: AppModel) {
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") { Home(a) { nav.navigate(it) } }
             composable("list") { EventList(a) }
-            composable("spots") { Spots(a) { nav.popBackStack() } }
+            composable("spots") { Spots(a, go = { nav.navigate(it) }) { nav.popBackStack() } }
+            composable("favadd") { FavAdd(a, go = { nav.navigate(it) }) { nav.popBackStack("home", false) } }
+            composable("pick") { PickScreen(a) { nav.popBackStack("home", false) } }
+            composable("favedit") { FavEdit(a) }
             composable("map") { MapScreen(a) }
         }
     }
@@ -174,9 +183,30 @@ internal fun EventList(a: AppModel) {
 }
 
 @Composable
-internal fun Spots(a: AppModel, back: () -> Unit) {
+internal fun Spots(a: AppModel, go: (String) -> Unit = {}, back: () -> Unit) {
     Page {
         item { ListHeader { Text("場所を選ぶ") } }
+        item { ListHeader { Text("★ お気に入り", fontSize = 12.sp, color = FAV) } }
+        for (f in a.favorites) item {
+            Chip(
+                onClick = { a.choose(f); back() },
+                label = { Text(f.name, maxLines = 2) },
+                secondaryLabel = { Text("標高 ${"%,d".format(f.h.toInt())} m") },
+                colors = ChipDefaults.secondaryChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        item {
+            Chip(
+                onClick = { go("favadd") }, label = { Text("＋ お気に入りを追加") },
+                colors = ChipDefaults.chipColors(backgroundColor = FAV, contentColor = Color.Black),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (a.favorites.isNotEmpty()) item {
+            Chip(onClick = { go("favedit") }, label = { Text("お気に入りを削除") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+        }
+        item { ListHeader { Text("撮影地", fontSize = 12.sp) } }
         item {
             Chip(
                 onClick = { a.requestCurrentLocation(); back() },
@@ -195,6 +225,47 @@ internal fun Spots(a: AppModel, back: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+/** お気に入りの追加：現在地・地図・緯度経度 */
+@Composable
+internal fun FavAdd(a: AppModel, go: (String) -> Unit, done: () -> Unit) {
+    Page {
+        item { ListHeader { Text("お気に入りを追加") } }
+        item {
+            Chip(onClick = { a.addFavoriteHere(); done() }, label = { Text("現在地") },
+                secondaryLabel = { Text("GPS で調べて登録") }, modifier = Modifier.fillMaxWidth())
+        }
+        item {
+            Chip(onClick = { go("pick") }, label = { Text("地図で選ぶ") },
+                secondaryLabel = { Text("十字の位置を登録") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+        }
+        item {
+            Chip(onClick = { a.addFavoriteByCoords(); done() }, label = { Text("緯度・経度を入力") },
+                secondaryLabel = { Text("例：35.3443, 138.5613") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+        }
+        item { Text("登録するときに名前を入力します", fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
+    }
+}
+
+/** お気に入りの削除（押すと確認、もう一度押すと削除） */
+@Composable
+internal fun FavEdit(a: AppModel) {
+    var armed by remember { mutableStateOf<Spot?>(null) }
+    Page {
+        item { ListHeader { Text("お気に入りを削除") } }
+        if (a.favorites.isEmpty()) item { Text("お気に入りはありません", textAlign = TextAlign.Center) }
+        for (f in a.favorites) item {
+            val on = armed == f
+            Chip(
+                onClick = { if (on) { a.removeFavorite(f); armed = null } else armed = f },
+                label = { Text(f.name, maxLines = 1) },
+                secondaryLabel = { Text(if (on) "もう一度押すと削除" else "押して選ぶ", color = if (on) WARN else Color.LightGray) },
+                colors = if (on) ChipDefaults.chipColors(backgroundColor = Color(0xFF5C1F1F)) else ChipDefaults.secondaryChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

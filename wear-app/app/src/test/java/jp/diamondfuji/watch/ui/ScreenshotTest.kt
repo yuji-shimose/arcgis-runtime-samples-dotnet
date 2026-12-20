@@ -28,6 +28,11 @@ class ScreenshotTest {
         override fun choose(s: Spot) {}
         override fun setNotify(on: Boolean) {}
         override fun requestCurrentLocation() {}
+        override val favorites = listOf(Spot("自宅の屋上", 35.5, 138.9, 811.9), Spot("会社", 35.68, 139.76, 40.0))
+        override fun addFavoriteHere() {}
+        override fun addFavoriteAt(lat: Double, lon: Double) {}
+        override fun addFavoriteByCoords() {}
+        override fun removeFavorite(s: Spot) {}
     }
 
     private fun result(s: Spot): Result {
@@ -46,6 +51,9 @@ class ScreenshotTest {
     @Test fun homeBlocked() { val m = Fake(result(Spot("現在地", 35.9, 138.2, 1290.6))); shot("home_blocked") { Home(m) {} } }
     @Test fun list() { val m = Fake(result(SPOT_GROUPS[3].spots[1])); shot("list") { EventList(m) } }
     @Test fun spots() { shot("spots") { Spots(Fake(null)) {} } }
+    @Test fun favAdd() { shot("fav_add") { FavAdd(Fake(null), {}) {} } }
+    @Test fun favEdit() { shot("fav_edit") { FavEdit(Fake(null)) } }
+    @Test fun pick() { FujiCalcTest.loadDem(); shot("pick") { PickScreen(Fake(result(SPOT_GROUPS[0].spots[0]))) {} } }
     @Test fun map() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("map") { MapScreen(m) } }
     @Test fun mapFar() { val m = Fake(result(SPOT_GROUPS[5].spots[0])); shot("map_far") { MapScreen(m) } }
 }

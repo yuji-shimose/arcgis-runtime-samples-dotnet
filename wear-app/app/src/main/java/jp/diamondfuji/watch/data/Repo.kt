@@ -59,6 +59,34 @@ object Repo {
             .remove("result").apply()
     }
 
+    // ---- お気に入り ----
+    fun favorites(ctx: Context): List<Spot> {
+        val json = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("favs", null) ?: return emptyList()
+        return runCatching {
+            val a = JSONArray(json)
+            (0 until a.length()).map { i -> a.getJSONObject(i).let { Spot(it.getString("name"), it.getDouble("lat"), it.getDouble("lon"), it.getDouble("h")) } }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveFavorites(ctx: Context, list: List<Spot>) {
+        val a = JSONArray()
+        list.forEach { s -> a.put(JSONObject().put("name", s.name).put("lat", s.lat).put("lon", s.lon).put("h", s.h)) }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("favs", a.toString()).apply()
+    }
+
+    fun addFavorite(ctx: Context, s: Spot): List<Spot> = (favorites(ctx) + s).also { saveFavorites(ctx, it) }
+    fun removeFavorite(ctx: Context, s: Spot): List<Spot> = favorites(ctx).filterNot { it == s }.also { saveFavorites(ctx, it) }
+
+    /** 「35.3443, 138.5613」や「35.3443 138.5613 700」（緯度 経度 標高）を読む。日本の範囲外なら null */
+    fun parseCoords(text: String): Triple<Double, Double, Double?>? {
+        val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(text.replace('，', ',').replace('．', '.')).map { it.value.toDouble() }.toList()
+        if (n.size !in 2..3) return null
+        var (a, b) = n[0] to n[1]
+        if (a > 90) { val t = a; a = b; b = t }
+        if (a < 20 || a > 46 || b < 122 || b > 154) return null
+        return Triple(a, b, n.getOrNull(2))
+    }
+
     fun notifyOn(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("notify", true)
     fun setNotifyOn(ctx: Context, on: Boolean) =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("notify", on).apply()
