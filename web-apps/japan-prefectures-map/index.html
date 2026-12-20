@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本の都道府県マップ</title>
+<meta name="claude:search" content="QGISのレイヤパネルと属性テーブルを模したWeb地図アプリ。日本の47都道府県を人口・面積・人口密度で段階色分けし、地方区分と県庁所在地のレイヤを重ねて表示する。レイヤの表示切替、分類方法の変更、地物の検索と選択、属性テーブルの並べ替えができる。qgis2webで書き出したLeaflet地図に近い見た目。">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#1b1d20,#eceef0);--mute:light-dark(#5d636b,#a3a9b0);
+--line:light-dark(#d9dcdf,#33373c);--panel:light-dark(#f3f4f5,#1d2024);--sea:light-dark(#bcd9ea,#0f2433);
+--bar:light-dark(#2f3a44,#0b0d0f);--rl:light-dark(#2b2b2b,#f2f2f2);--sel:#ffe600;--accent:#2b7bb9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--bar);color:#fff}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:700}
+header p{margin:0;font-size:13px;color:#c5ccd3;flex:1 1 220px}
+#q{font:inherit;font-size:16px;padding:8px 12px;border-radius:6px;border:1px solid #56616c;background:#1f272e;color:#fff;width:min(260px,100%);min-height:40px}
+#q:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--sel);outline-offset:1px}
+.app{display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:calc(100vh - 58px);min-height:560px}
+aside{grid-row:1/3;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px 14px 20px}
+h2{font-size:13px;margin:16px 0 6px;color:var(--mute);font-weight:700}
+h2:first-child{margin-top:0}
+.lyr{border:1px solid var(--line);background:var(--bg);border-radius:6px;margin-bottom:8px}
+.lyr>label{display:flex;align-items:center;gap:8px;padding:8px 10px;font-weight:700;cursor:pointer;min-height:44px}
+.lyr input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.lyr button{margin-left:auto;font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:4px;padding:4px 8px;cursor:pointer;min-height:32px}
+.leg{padding:0 10px 10px 36px;font-size:13px}
+.leg div{display:flex;align-items:center;gap:8px;padding:1px 0}
+.sw{width:18px;height:13px;flex:none;border:1px solid #0005}
+.dot{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #222;flex:none}
+.ln{width:18px;height:0;border-top:3px solid var(--rl);flex:none}
+path.rl{stroke:var(--rl)}
+.ctl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 8px;align-items:center;font-size:13px}
+select{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);min-height:40px}
+input[type=range]{accent-color:var(--accent);min-height:32px}
+.info{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:80px}
+.info dl{display:grid;grid-template-columns:6em minmax(0,1fr);margin:6px 0 0;gap:2px 8px}
+.info dt{color:var(--mute)}.info dd{margin:0}
+.info b{font-size:17px}
+#map{background:var(--sea);min-height:320px}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-tooltip.lbl{background:none;border:0;box-shadow:none;padding:0;font-size:12px;font-weight:700;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.leaflet-tooltip.lbl::before{display:none}
+#map:not(.z6) .lbl{display:none}
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 12px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);background:var(--panel)}
+.status span:last-child{margin-left:auto}
+.tbl{border-top:1px solid var(--line);background:var(--bg)}
+.tbl summary{display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;font-weight:700;min-height:40px}
+.tbl summary small{font-weight:400;color:var(--mute)}
+.tw{max-height:28vh;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+th[aria-sort=ascending]::after{content:" ▲"}th[aria-sort=descending]::after{content:" ▼"}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:light-dark(#eef4f9,#222b33)}
+tbody tr.on{background:var(--sel);color:#111}
+.note{font-size:12px;color:var(--mute);margin:14px 0 0}
+.note a{color:inherit}
+@media(max-width:820px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
+#map{height:62vh;order:1}
+.mainc{order:1}
+aside{grid-row:auto;border-right:0;border-top:1px solid var(--line);order:3}
+}
+@media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>日本の都道府県マップ</h1>
+<p>QGISのレイヤ構成をLeafletで再現した地図です。地物をクリックすると属性を表示します。</p>
+<input id="q" type="search" placeholder="都道府県・市を検索" aria-label="都道府県・市を検索" autocomplete="off">
+</header>
+<div class="app">
+<aside>
+<h2>レイヤ</h2>
+<div id="layers"></div>
+<h2>シンボロジ：都道府県</h2>
+<div class="ctl">
+<label for="fld">値</label><select id="fld"><option value="density">人口密度（人/km²）</option><option value="pop">人口（人）</option><option value="area">面積（km²）</option></select>
+<label for="mth">分類</label><select id="mth"><option value="q">分位（等量）</option><option value="e">等間隔</option><option value="j">自然分類（Jenks）</option></select>
+<label for="ncl">階級数</label><select id="ncl"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select>
+<label for="op">不透明度</label><input id="op" type="range" min="20" max="100" value="85">
+</div>
+<h2>地物情報</h2>
+<div class="info" id="info">地図か属性テーブルの地物をクリックしてください。</div>
+<p class="note">人口は2020年国勢調査、面積は国土地理院の公表値をもとにした概数です。境界：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。</p>
+</aside>
+<div id="map" role="application" aria-label="地図"></div>
+<div class="mainc">
+<div class="status"><span id="xy">座標 —</span><span id="sc">縮尺 —</span><span>EPSG:4326 表示 / EPSG:3857</span></div>
+<details class="tbl" open>
+<summary>属性テーブル：都道府県 <small id="cnt"></small></summary>
+<div class="tw"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+</details>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('ja-JP');
+const RAMP={3:['#fdd49e','#fc8d59','#d7301f'],4:['#fdd49e','#fdbb84','#e34a33','#b30000'],5:['#fef0d9','#fdcc8a','#fc8d59','#e34a33','#b30000'],6:['#fef0d9','#fdd49e','#fdbb84','#fc8d59','#e34a33','#b30000'],7:['#fef0d9','#fdd49e','#fdbb84','#fc8d59','#ef6548','#d7301f','#990000']};
+const FLD={density:['人口密度','人/km²'],pop:['人口','人'],area:['面積','km²']};
+const COLS=[['id','ID',1],['name','名称'],['region','地方'],['capital','県庁所在地'],['pop','人口',1],['area','面積 km²',1],['density','人口密度',1]];
+
+const map=L.map('map',{zoomSnap:.5,minZoom:4,maxZoom:11,attributionControl:true}).setView([37.5,137.5],5);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+L.control.scale({imperial:false}).addTo(map);
+map.createPane('reg').style.zIndex=420;map.createPane('pts').style.zIndex=450;
+
+let pref,reg,caps,lyrP,lyrR,lyrC,breaks=[],sel=null,sortK='id',sortD=1;
+const vis={pref:true,reg:true,cap:true};
+
+function classify(vals,n,m){
+  const s=[...vals].sort((a,b)=>a-b),lo=s[0],hi=s[s.length-1];
+  if(m==='e')return Array.from({length:n-1},(_,i)=>lo+(hi-lo)*(i+1)/n);
+  if(m==='q')return Array.from({length:n-1},(_,i)=>s[Math.floor(s.length*(i+1)/n)]);
+  // Jenks natural breaks
+  const L1=[],V=[],N=s.length;
+  for(let i=0;i<=N;i++){L1.push(Array(n+1).fill(0));V.push(Array(n+1).fill(i?Infinity:0))}
+  for(let j=1;j<=n;j++){L1[1][j]=1;V[1][j]=0}
+  for(let l=2;l<=N;l++){let s1=0,s2=0,w=0,v=0;
+    for(let m2=1;m2<=l;m2++){const i3=l-m2+1,x=s[i3-1];s2+=x*x;s1+=x;w++;v=s2-s1*s1/w;
+      if(i3>1)for(let j=2;j<=n;j++)if(V[l][j]>=v+V[i3-1][j-1]){L1[l][j]=i3;V[l][j]=v+V[i3-1][j-1]}}
+    L1[l][1]=1;V[l][1]=v}
+  const b=[];let k=N;for(let j=n;j>=2;j--){const id=L1[k][j]-1;b.unshift(s[id]);k=id}
+  return b;
+}
+const cls=v=>{let i=0;while(i<breaks.length&&v>=breaks[i])i++;return i};
+const nf=v=>v>=100?fmt(Math.round(v)):fmt(Math.round(v*10)/10);
+
+function prefStyle(f){
+  const p=f.properties,on=sel===p.id,n=+$('ncl').value;
+  return{color:on?'#111':'#6b5a4e',weight:on?2.5:.7,fillOpacity:+$('op').value/100,fillColor:on?'#ffe600':RAMP[n][cls(p[$('fld').value])]};
+}
+function restyle(){
+  const f=$('fld').value,n=+$('ncl').value;
+  breaks=classify(pref.features.map(x=>x.properties[f]),n,$('mth').value);
+  lyrP.setStyle(prefStyle);drawLayers();
+}
+function legendPref(){
+  const f=$('fld').value,n=+$('ncl').value,vals=pref.features.map(x=>x.properties[f]);
+  const lo=Math.min(...vals),hi=Math.max(...vals),ed=[lo,...breaks,hi];
+  return RAMP[n].map((c,i)=>{const cnt=vals.filter(v=>cls(v)===i).length;
+    return `<div><span class="sw" style="background:${c}"></span>${nf(ed[i])} – ${nf(ed[i+1])} <span style="color:var(--mute)">(${cnt})</span></div>`}).join('');
+}
+function drawLayers(){
+  const L2=[['pref','都道府県',`<div style="color:var(--mute);margin-bottom:2px">${esc(FLD[$('fld').value][0])}（${esc(FLD[$('fld').value][1])}）</div>`+legendPref(),lyrP],
+    ['reg','地方区分','<div><span class="ln"></span>地方境界（8区分）</div>',lyrR],
+    ['cap','県庁所在地','<div><span class="dot"></span>都道府県庁</div>',lyrC]];
+  $('layers').innerHTML=[...L2].reverse().map(([k,t,lg])=>`<div class="lyr"><label><input type="checkbox" id="v-${k}" ${vis[k]?'checked':''}>${t}<button type="button" data-z="${k}">全体表示</button></label><div class="leg">${lg}</div></div>`).join('');
+  for(const [k,,,ly] of L2){
+    $('v-'+k).onchange=e=>{vis[k]=e.target.checked;e.target.checked?ly.addTo(map):map.removeLayer(ly)};
+  }
+  $('layers').querySelectorAll('[data-z]').forEach(b=>b.onclick=e=>{e.preventDefault();map.fitBounds({pref:lyrP,reg:lyrR,cap:lyrC}[b.dataset.z].getBounds(),{padding:[10,10]})});
+}
+function info(p){
+  $('info').innerHTML=`<b>${esc(p.name)}</b> <span style="color:var(--mute)">${esc(p.name_en)}</span>
+<dl><dt>地方</dt><dd>${esc(p.region)}</dd><dt>県庁所在地</dt><dd>${esc(p.capital)}</dd><dt>人口</dt><dd>${fmt(p.pop)} 人</dd><dt>面積</dt><dd>${fmt(p.area)} km²</dd><dt>人口密度</dt><dd>${fmt(p.density)} 人/km²</dd>
+<dt>人口順位</dt><dd>${[...pref.features].sort((a,b)=>b.properties.pop-a.properties.pop).findIndex(x=>x.properties.id===p.id)+1} / 47 位</dd></dl>`;
+}
+function select(id,zoom){
+  sel=id;lyrP.setStyle(prefStyle);
+  const ly=lyrP.getLayers().find(l=>l.feature.properties.id===id);
+  if(ly){info(ly.feature.properties);ly.bringToFront();if(zoom)map.fitBounds(ly.getBounds(),{padding:[30,30],maxZoom:8})}
+  document.querySelectorAll('#tb tr').forEach(r=>r.classList.toggle('on',+r.dataset.id===id));
+  const r=document.querySelector(`#tb tr[data-id="${id}"]`);if(r&&!zoom)r.scrollIntoView({block:'nearest'});
+}
+function rowsData(){
+  const q=$('q').value.trim();
+  return pref.features.map(f=>f.properties)
+    .filter(p=>!q||[p.name,p.name_en,p.capital,p.region].some(s=>s.toLowerCase().includes(q.toLowerCase())))
+    .sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*sortD);
+}
+function table(){
+  $('th').innerHTML=COLS.map(([k,t,n])=>`<th class="${n?'n':''}" data-k="${k}" ${k===sortK?`aria-sort="${sortD>0?'ascending':'descending'}"`:''} tabindex="0">${t}</th>`).join('');
+  const rows=rowsData();
+  $('tb').innerHTML=rows.map(p=>`<tr data-id="${p.id}" class="${p.id===sel?'on':''}">`+COLS.map(([k,,n])=>`<td class="${n?'n':''}">${esc(n&&k!=='id'?fmt(p[k]):p[k])}</td>`).join('')+'</tr>').join('');
+  $('cnt').textContent=`全47件中 ${rows.length}件を表示${sel?' ・ 1件選択':''}`;
+  $('th').querySelectorAll('th').forEach(h=>h.onclick=h.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter')return;
+    const k=h.dataset.k;sortD=k===sortK?-sortD:(COLS.find(c=>c[0]===k)[2]?-1:1);sortK=k;table()});
+}
+$('tb').onclick=e=>{const r=e.target.closest('tr');if(r){select(+r.dataset.id,true);table()}};
+addEventListener('claude:export',e=>e.detail.setRows('table',rowsData().map(p=>Object.fromEntries(COLS.map(([k,t])=>[t,String(p[k])])))));
+
+function search(){
+  table();
+  const q=$('q').value.trim().toLowerCase();if(!q)return;
+  const hit=pref.features.find(f=>{const p=f.properties;return[p.name,p.name_en,p.capital].some(s=>s.toLowerCase().includes(q))});
+  if(hit){select(hit.properties.id,true);table()}
+}
+
+map.on('mousemove',e=>$('xy').textContent=`座標 ${e.latlng.lng.toFixed(4)}, ${e.latlng.lat.toFixed(4)}`);
+const zs=()=>{const c=map.getCenter(),mpp=156543.03392*Math.cos(c.lat*Math.PI/180)/2**map.getZoom();
+  $('sc').textContent='縮尺 1:'+fmt(Math.round(mpp/0.0002645833/1000)*1000);map.getContainer().classList.toggle('z6',map.getZoom()>=6)};
+map.on('zoomend moveend',zs);
+
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+Promise.all(['data/prefectures.geojson','data/regions.geojson','data/capitals.geojson'].map(get)).then(([a,b,c])=>{
+  pref=a;reg=b;caps=c;
+  lyrP=L.geoJSON(pref,{style:prefStyle,onEachFeature:(f,l)=>{
+    l.on('click',()=>{select(f.properties.id);table()});
+    l.on('mouseover',()=>{if(f.properties.id!==sel)l.setStyle({weight:2,color:'#222'})});
+    l.on('mouseout',()=>l.setStyle(prefStyle(f)));
+  }}).addTo(map);
+  lyrR=L.geoJSON(reg,{pane:'reg',interactive:false,style:{className:'rl',weight:2.2,fill:false}}).addTo(map);
+  lyrC=L.geoJSON(caps,{pane:'pts',pointToLayer:(f,ll)=>L.circleMarker(ll,{pane:'pts',radius:3.5,color:'#222',weight:2,fillColor:'#fff',fillOpacity:1})
+    .bindTooltip(esc(f.properties.name),{permanent:true,direction:'right',offset:[6,0],className:'lbl'}),
+    onEachFeature:(f,l)=>l.on('click',()=>{select(f.properties.id);table()})}).addTo(map);
+  map.fitBounds(lyrP.getBounds(),{padding:[6,6]});
+  restyle();table();zs();
+  for(const id of['fld','mth','ncl','op'])$(id).addEventListener('input',restyle),$(id).addEventListener('change',restyle);
+  $('q').addEventListener('input',search);
+  new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+}).catch(()=>{$('info').textContent='データを読み込めませんでした。ページを再読み込みしてください。'});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
