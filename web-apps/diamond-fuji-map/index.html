@@ -38,11 +38,7 @@ input,select{min-height:44px;padding:6px 10px;border:1px solid var(--line);borde
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;margin-top:8px;font-size:14px}
 .leg{display:grid;gap:4px;margin-top:6px;font-size:14px}
-.legd{margin-top:10px;font-size:14px}
-.legd summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;font-weight:700;list-style:none;width:max-content}
-.legd summary::-webkit-details-marker{display:none}
-.legd summary::before{content:"";width:0;height:0;border:5px solid transparent;border-left:7px solid currentColor;margin-right:2px;transition:transform .15s}
-.legd[open] summary::before{transform:rotate(90deg) translateX(-2px)}
+.leg[hidden]{display:none}
 .leg div{display:flex;gap:8px;align-items:center}
 .lk{width:26px;height:0;border-top:4px solid;flex:none;border-radius:2px}
 .sum{margin-top:8px;font-size:14px;color:var(--mute)}
@@ -151,8 +147,7 @@ aside .tabs{order:1;margin:0;padding-top:12px;padding-bottom:10px}
 .cond{order:2;padding-bottom:12px}
 #map{order:3;flex:none}
 .out{order:4;padding-top:12px;padding-bottom:24px;border-top:1px solid var(--line)}
-.out .legd{margin-top:0}
-}
+.out }
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
 .seg{display:flex;flex:none;border:2px solid #fff;border-radius:99px;overflow:hidden}
@@ -216,7 +211,7 @@ h1{font-size:16px}
 <label class="f" hidden>観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
 </div>
 <div class="out">
-<details class="legd"><summary>凡例</summary><div class="leg" id="leg"></div></details>
+<div class="leg" id="leg" hidden></div>
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
 </div>
 
@@ -483,8 +478,8 @@ function setMode(m){
 }
 function hint(){
   const h=$('hint');
-  h.textContent=st.mode==='date'?'線の上が、その日に見える場所です':'地図をクリックして場所を選ぶ';
-  h.style.display=st.mode==='place'&&st.obs?'none':'';
+  h.textContent='地図をクリックして場所を選ぶ';
+  h.style.display=st.mode==='place'&&!st.obs?'':'none';
 }
 for(const k of['date','place'])$('t-'+k).addEventListener('click',()=>setMode(k));
 $('t-date').parentElement.addEventListener('keydown',e=>{
