@@ -37,7 +37,12 @@ input,select{min-height:44px;padding:6px 10px;border:1px solid var(--line);borde
 #date{flex:1 1 150px}
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.leg{display:grid;gap:4px;margin-top:10px;font-size:14px}
+.leg{display:grid;gap:4px;margin-top:6px;font-size:14px}
+.legd{margin-top:10px;font-size:14px}
+.legd summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;font-weight:700;list-style:none;width:max-content}
+.legd summary::-webkit-details-marker{display:none}
+.legd summary::before{content:"";width:0;height:0;border:5px solid transparent;border-left:7px solid currentColor;margin-right:2px;transition:transform .15s}
+.legd[open] summary::before{transform:rotate(90deg) translateX(-2px)}
 .leg div{display:flex;gap:8px;align-items:center}
 .lk{width:26px;height:0;border-top:4px solid;flex:none;border-radius:2px}
 .sum{margin-top:8px;font-size:14px;color:var(--mute)}
@@ -73,6 +78,14 @@ dialog#info .x:hover{background:var(--panel)}
 path.ld{fill:var(--land);stroke:var(--edge);fill-opacity:1}
 path.rg{stroke:var(--ring)}
 path.sl{stroke:var(--ink)}
+.spinfo{position:absolute;left:10px;right:10px;bottom:24px;z-index:1000;margin:0 auto;max-width:360px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:10px 44px 10px 14px}
+.spinfo[hidden]{display:none}
+.spinfo .x{position:absolute;top:2px;right:2px;width:40px;height:40px;min-width:0;min-height:0;border:0;background:transparent;font-size:22px;color:var(--ink);padding:0}
+.spop{font:inherit;font-size:14px;line-height:1.6}
+.spop b{font-size:15px}
+.spop .ad{color:var(--mute);font-size:13px}
+.spop .tag{display:inline-block;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 path.sp{stroke:#fff;fill:var(--top)}
 path.fvm{stroke:#fff;fill:#e6a700}
 .fav{margin-top:8px;display:grid;gap:6px}
@@ -138,7 +151,7 @@ aside .tabs{order:1;margin:0;padding-top:12px;padding-bottom:10px}
 .cond{order:2;padding-bottom:12px}
 #map{order:3;flex:none}
 .out{order:4;padding-top:12px;padding-bottom:24px;border-top:1px solid var(--line)}
-.out .leg{margin-top:0}
+.out .legd{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
@@ -183,10 +196,10 @@ h1{font-size:16px}
 <h3>計算方法</h3>
 <p>太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。</p>
 <h3>データの出典</h3>
-<p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
+<p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
 <div class="app">
-<div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
+<div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="spinfo" id="spinfo" hidden role="status"><div class="in"></div><button type="button" class="x" aria-label="閉じる">×</button></div><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
 <div class="tabs" role="tablist" aria-label="調べ方">
 <button type="button" role="tab" id="t-date" aria-controls="p-date" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日付から場所を探す<small>この日、どこで見える？</small></button>
@@ -203,7 +216,7 @@ h1{font-size:16px}
 <label class="f" hidden>観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
 </div>
 <div class="out">
-<div class="leg" id="leg"></div>
+<details class="legd"><summary>凡例</summary><div class="leg" id="leg"></div></details>
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
 </div>
 
@@ -400,6 +413,7 @@ function drawLines(done){
     const wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
     $('sum').innerHTML=`${m}月${d}日（${wd}）の${x.name}：<br>`+(parts.join('<br>')||'この日は線がありません')+'<br>線上の時刻は場所によって変わります。線にカーソルを合わせると確認できます。';
     $('busy').style.display='none';
+    drawSpots();
     done&&done();
   },20);
 }
@@ -411,7 +425,7 @@ $('lh').addEventListener('change',()=>{st.lh=$('lh').value;save();drawLines()});
 const step=()=>{if(playing)shift(1,()=>setTimeout(step,350))};
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'停止':'再生';step()};
 for(const b of['sun','moon'])$('b-'+b).addEventListener('change',()=>{st.body=b;save();legend();drawLines();if(st.obs)calcObs()});
-$('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();if(st.obs)calcObs()});
+$('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();drawSpots();if(st.obs)calcObs()});
 
 // 観測地点
 function calcObs(){
@@ -460,6 +474,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日�
 function setMode(m){
   if(m!=='date'&&m!=='place')m='date';
   st.mode=m;save();
+  drawSpots();
   for(const k of['date','place']){const on=k===m,t=$('t-'+k);
     t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;$('p-'+k).hidden=!on}
   // 日付のときは見える場所の線、場所のときは選んだ地点から富士山への線
@@ -559,9 +574,7 @@ function renderFavs(){
   s.value=cur;if(s.value!==cur)s.value='';
   const fi=favIndex(st.obs);
   $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div>`:'';
-  favLy.clearLayers();
-  favs.forEach((f,i)=>L.circleMarker([f.lat,f.lon],{pane:'top',radius:6,className:'fvm',weight:2,fillOpacity:1})
-    .bindTooltip('★ '+esc(f.name),{permanent:true,direction:'right',offset:[6,0],className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);if(st.mode==='place')pickFav(i)}).addTo(favLy));
+  drawSpots();
   favUi();
 }
 function favUi(){
@@ -587,8 +600,54 @@ $('fvn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.ke
 $('fvdel').onclick=()=>{const i=favIndex(st.obs);if(i<0)return;const n=favs[i].name;favs.splice(i,1);$('spot').value='';saveFavs();fmsg(`「${n}」をお気に入りから外しました。`)};
 // 撮影地の印
 const spotLy=L.layerGroup().addTo(map);
-PRE.forEach(([n,la,lo],i)=>L.circleMarker([la,lo],{pane:'top',radius:5,className:'sp',weight:2,fillOpacity:1})
-  .bindTooltip(esc(n),{permanent:true,direction:'right',offset:[6,0],className:'lbl spl'}).on('click',e=>{L.DomEvent.stop(e);if(st.mode==='place')pick(i)}).addTo(spotLy));
+// 「日付から場所を探す」では、その日に見える撮影地・お気に入りだけを表示する
+const yrCache=new Map(),sightCache=new Map();
+function dayRec(lat,lon,h,y,m,d,body){
+  const k=[lat,lon,h,y,body].join();
+  if(!yrCache.has(k)){yrCache.set(k,Diamond.yearFor(lat,lon,h,y,body));if(yrCache.size>400)yrCache.delete(yrCache.keys().next().value)}
+  let r=null;
+  for(const g of yrCache.get(k))for(const x of g.days)if(x.y===y&&x.m===m&&x.d===d&&(!r||Math.abs(x.diff)<Math.abs(r.diff)))r=x;
+  if(!r)return null;
+  const sk=[lat,lon,h].join();
+  if(!sightCache.has(sk))sightCache.set(sk,Diamond.sight(lat,lon,h));
+  if(sightCache.get(sk).ok===false)return null;
+  if(body==='moon'){const ph=Diamond.moonPhase(r.t),sa=Diamond.sun(r.t,lat,lon).alt;r={...r,phase:ph,sunAlt:sa};if(st.flt!==false&&(ph.illum<.05||sa>=0))return null}
+  return r;
+}
+const addrCache=new Map();let muniP=null;
+// 市区町村コード→名前（国土地理院 地理院地図の muni.js から作成）
+const muni=()=>muniP||(muniP=get('data/muni.json').catch(()=>{muniP=null;return {}}));
+function addrOf(lat,lon){
+  const k=lat.toFixed(5)+','+lon.toFixed(5);
+  if(!addrCache.has(k))addrCache.set(k,Promise.all([fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${lat}&lon=${lon}`).then(r=>r.json()),muni()]).then(([j,MUNI])=>{
+    const x=j&&j.results;if(!x)return '';const mu=MUNI[String(+x.muniCd)];return (mu?mu:'')+(x.lv01Nm&&x.lv01Nm!=='－'?x.lv01Nm:'')}).catch(()=>{addrCache.delete(k);return null}));
+  return addrCache.get(k);
+}
+function spotPop(name,lat,lon,r){
+  const x=TX[st.body],d=document.createElement('div');d.className='spop';
+  const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
+  d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2"><span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
+  addrOf(lat,lon).then(a=>{d.querySelector('.ad').textContent=a||(a===''?'住所が見つかりません（海や湖の上など）':'住所を取得できませんでした')});
+  return d;
+}
+function showInfo(el){const b=$('spinfo');b.querySelector('.in').replaceChildren(el);b.hidden=false;$('hint').style.visibility='hidden'}
+function hideInfo(){const b=$('spinfo');if(b.hidden)return;b.hidden=true;$('hint').style.visibility=''}
+$('spinfo').querySelector('.x').onclick=hideInfo;
+L.DomEvent.disableClickPropagation($('spinfo'));L.DomEvent.disableScrollPropagation($('spinfo'));
+map.on('click',hideInfo);
+function drawSpots(){
+  hideInfo();
+  spotLy.clearLayers();favLy.clearLayers();
+  const date=st.mode==='date',{y,m,d}=parseDate(),body=st.body;
+  const put=(ly,name,lat,lon,h,cls,label,onPick)=>{
+    let r=null;if(date){if(!y)return;r=dayRec(lat,lon,h,y,m,d,body);if(!r)return}
+    const mk=L.circleMarker([lat,lon],{pane:'top',radius:date?7:5,className:cls,weight:2,fillOpacity:1}).bindTooltip(label,{permanent:true,direction:'right',offset:[6,0],className:'lbl'+(date||cls==='fvm'?'':' spl')});
+    mk.on('click',e=>{L.DomEvent.stop(e);date?showInfo(spotPop(name,lat,lon,r)):onPick()});
+    mk.addTo(ly);
+  };
+  PRE.forEach(([n,la,lo,h],i)=>put(spotLy,n,la,lo,h,'sp',esc(n),()=>pick(i)));
+  favs.forEach((f,i)=>put(favLy,f.name,f.lat,f.lon,f.h,'fvm','★ '+esc(f.name),()=>pickFav(i)));
+}
 const zcls=()=>map.getContainer().classList.toggle('z10',map.getZoom()>=10);map.on('zoomend',zcls);zcls();
 
 // 地図データ
