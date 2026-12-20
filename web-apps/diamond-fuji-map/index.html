@@ -21,10 +21,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Got
 header{background:var(--top);color:#fff;padding:8px 16px;min-height:60px;display:flex;align-items:center;gap:12px}
 h1{margin:0;font-size:20px;line-height:1.2;font-weight:900;flex:1 1 auto}
 h1 span{display:inline-block}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 60px);min-height:600px}
-#map{background:var(--sea)}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100vh - 60px);min-height:600px}
+#map{grid-column:2;grid-row:1;background:var(--sea)}
 .leaflet-container{font:inherit;background:var(--sea)}
-aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
+aside{grid-column:1;grid-row:1;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
 h2{font-size:17px;margin:18px 0 8px;line-height:1.3}
 h2:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -51,8 +51,19 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .card .bar i{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;background:var(--c1);border:2px solid var(--bg)}
 .card .bar::after{content:"";position:absolute;left:50%;top:-4px;height:16px;border-left:2px solid var(--ink)}
 .geo{font-size:13px;color:var(--mute);margin-top:6px}
-.note{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
-.note a{color:inherit}
+.infob{flex:none;display:grid;place-items:center;width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:transparent;color:#fff;cursor:pointer;padding:0}
+.infob:hover{background:rgba(255,255,255,.18)}
+.infob:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
+.infob svg{width:24px;height:24px}
+dialog#info{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0 20px 20px;font-size:14px;line-height:1.75}
+dialog#info::backdrop{background:rgba(0,0,0,.45)}
+dialog#info .dh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+dialog#info h2{margin:0;font-size:18px}
+dialog#info h3{font-size:15px;margin:14px 0 4px}
+dialog#info p{margin:0}
+dialog#info a{color:inherit}
+dialog#info .x{width:44px;height:44px;font-size:26px;line-height:1;border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:50%}
+dialog#info .x:hover{background:var(--panel)}
 .fuji{width:30px;height:24px}
 .lbl{background:none;border:0;box-shadow:none;padding:0;font-size:12px;font-weight:700;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg)}
 .lbl::before{display:none}
@@ -103,7 +114,8 @@ path.ct{stroke:var(--mute);fill:var(--mute)}
 @media(max-width:860px){
 .app{grid-template-columns:minmax(0,1fr);height:auto}
 #map{height:60vh;min-height:380px}
-aside{border-left:0;border-top:1px solid var(--line)}
+#map{grid-column:1;grid-row:1}
+aside{grid-column:1;grid-row:2;border-right:0;border-top:1px solid var(--line)}
 }
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
@@ -142,7 +154,14 @@ h1{font-size:16px}
 <label title="ダイヤモンド富士（太陽）"><input type="radio" name="body" id="b-sun" value="sun" checked><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="#ffb000"/><g stroke="#ffb000" stroke-width="2" stroke-linecap="round"><path d="M10 1v2M10 17v2M1 10h2M17 10h2M3.6 3.6l1.4 1.4M15 15l1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></g></svg><span class="tx">ダイヤモンド富士</span></label>
 <label title="パール富士（月）"><input type="radio" name="body" id="b-moon" value="moon"><svg viewBox="0 0 20 20"><path d="M13 2.5a8 8 0 1 0 4.5 12A7 7 0 0 1 13 2.5z" fill="#ffd84d"/></svg><span class="tx">パール富士</span></label>
 </div>
+<button type="button" id="infob" class="infob" aria-label="このマップについて" title="このマップについて" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg></button>
 </header>
+<dialog id="info" aria-labelledby="info-h"><div class="dh"><h2 id="info-h">このマップについて</h2><button type="button" id="infox" class="x" aria-label="閉じる">×</button></div>
+<h3>計算方法</h3>
+<p>太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。</p>
+<h3>データの出典</h3>
+<p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
+</dialog>
 <div class="app">
 <div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図" style="position:relative"><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
@@ -151,7 +170,6 @@ h1{font-size:16px}
 <button type="button" role="tab" id="t-place" aria-controls="p-place" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>場所から日付を探す<small>ここでは、いつ見える？</small></button>
 </div>
 <section id="p-date" role="tabpanel" aria-labelledby="t-date">
-<h2>日付を選ぶと、見える場所を線で示します</h2>
 <div class="row">
 <button type="button" id="prev" aria-label="前の日">‹</button>
 <input type="date" id="date" aria-label="日付">
@@ -164,7 +182,6 @@ h1{font-size:16px}
 
 </section>
 <section id="p-place" role="tabpanel" aria-labelledby="t-place" hidden>
-<h2>場所を選ぶと、見られる日と時刻を調べます</h2>
 <form id="sf" class="row" role="search">
 <input type="search" id="place" placeholder="地名・住所・緯度,経度" aria-label="場所（地名・住所・緯度,経度）" autocomplete="off" enterkeyhint="search">
 <button type="submit" class="pri">検索</button>
@@ -186,7 +203,6 @@ h1{font-size:16px}
 <div class="res" id="res"></div>
 </section>
 
-<p class="note">太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。<br>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
 </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -537,6 +553,7 @@ async function loadDem(){
 }
 const boot=d=>loadDem().then(()=>start(d));
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
+{const d=$('info');$('infob').onclick=()=>d.showModal();$('infox').onclick=()=>d.close();d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()})}
 }
 </script>
 </body>
