@@ -18,13 +18,14 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-header{background:var(--top);color:#fff;padding:8px 16px;min-height:60px;display:flex;align-items:center;gap:12px}
+header{position:sticky;top:0;z-index:1100;background:var(--top);color:#fff;padding:8px 16px;min-height:60px;display:flex;align-items:center;gap:12px}
+html{scroll-padding-top:68px}
 h1{margin:0;font-size:20px;line-height:1.2;font-weight:900;flex:1 1 auto}
 h1 span{display:inline-block}
-.app{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100vh - 60px);min-height:600px}
-#map{grid-column:2;grid-row:1;background:var(--sea)}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);align-items:start;min-height:calc(100vh - 60px)}
+#map{grid-column:2;grid-row:1;position:sticky;top:60px;width:100%;max-width:calc((100vh - 60px)*1.5);aspect-ratio:3/2;background:var(--sea)}
 .leaflet-container{font:inherit;background:var(--sea)}
-aside{grid-column:1;grid-row:1;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
+aside{grid-column:1;grid-row:1;align-self:stretch;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
 h2{font-size:17px;margin:18px 0 8px;line-height:1.3}
 h2:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -77,6 +78,7 @@ path.fvm{stroke:#fff;fill:#e6a700}
 .fav{margin-top:8px;display:grid;gap:6px}
 .fav input{flex:1;min-width:8em}
 .fav[hidden],.fav [hidden]{display:none}
+label.f[hidden],#play[hidden]{display:none}
 .favs{margin-top:10px}
 .favs:empty{display:none}
 .favs b{display:block;font-size:14px;margin-bottom:4px}
@@ -126,8 +128,8 @@ path.meacc{fill:#1a73e8;fill-opacity:.12;stroke:#1a73e8;stroke-opacity:.5}
 #busy{display:none;color:var(--mute);font-size:13px;margin-left:4px}
 @media(max-width:860px){
 .app{grid-template-columns:minmax(0,1fr);height:auto}
-#map{height:60vh;min-height:380px}
-.app{display:flex;flex-direction:column;min-height:0}
+#map{position:relative;top:auto;max-width:none;aspect-ratio:3/2;height:auto}
+.app{display:flex;flex-direction:column;align-items:stretch;min-height:0}
 aside{display:contents}
 [role=tabpanel]:not([hidden]){display:contents}
 .tabs,.cond,.out{background:var(--panel);padding-left:12px;padding-right:12px}
@@ -183,7 +185,7 @@ h1{font-size:16px}
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワーの座標と高さは目安です。</p>
 </dialog>
 <div class="app">
-<div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図" style="position:relative"><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
+<div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
 <div class="tabs" role="tablist" aria-label="調べ方">
 <button type="button" role="tab" id="t-date" aria-controls="p-date" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日付から場所を探す<small>この日、どこで見える？</small></button>
@@ -195,9 +197,9 @@ h1{font-size:16px}
 <button type="button" id="prev" aria-label="前の日">‹</button>
 <input type="date" id="date" aria-label="日付">
 <button type="button" id="next" aria-label="次の日">›</button>
-<button type="button" id="play" class="pri">再生</button>
+<button type="button" id="play" class="pri" hidden>再生</button>
 </div>
-<label class="f">観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
+<label class="f" hidden>観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
 </div>
 <div class="out">
 <div class="leg" id="leg"></div>
@@ -222,7 +224,7 @@ h1{font-size:16px}
 <div class="fmsg" id="fmsg" role="status"></div>
 <div class="favs" id="favs"></div>
 <label class="f">期間<select id="per"></select></label>
-<label class="f">目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
+<label class="f" hidden>目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
 </div>
 <div class="out">
@@ -532,7 +534,7 @@ $('here').onclick=()=>{
     ()=>msg('現在地を取得できませんでした。このページでは使えないことがあります。地名で検索するか、地図をクリックしてください。'),{timeout:10000,maximumAge:60000});
 };
 
-map.on('click',e=>{$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
+map.on('click',e=>{if(st.mode!=='place')return;$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
   st.obs={lat:e.latlng.lat,lon:e.latlng.lng,h:+$('oh').value||0,name:''};save();setMode('place');calcObs()});
 $('oh').addEventListener('input',()=>{if(st.obs){st.obs.h=+$('oh').value||0;save();calcObs()}});
 {let i=0;$('spot').insertAdjacentHTML('beforeend',SPOTS.map(([g,l])=>`<optgroup label="${esc(g)}">`+l.map(([n,,,h])=>`<option value="${i++}">${esc(n)}（${h.toLocaleString('ja-JP')} m）</option>`).join('')+'</optgroup>').join(''))}
@@ -558,7 +560,7 @@ function renderFavs(){
   $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div>`:'';
   favLy.clearLayers();
   favs.forEach((f,i)=>L.circleMarker([f.lat,f.lon],{pane:'top',radius:6,className:'fvm',weight:2,fillOpacity:1})
-    .bindTooltip('★ '+esc(f.name),{permanent:true,direction:'right',offset:[6,0],className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);pickFav(i)}).addTo(favLy));
+    .bindTooltip('★ '+esc(f.name),{permanent:true,direction:'right',offset:[6,0],className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);if(st.mode==='place')pickFav(i)}).addTo(favLy));
   favUi();
 }
 function favUi(){
@@ -585,7 +587,7 @@ $('fvdel').onclick=()=>{const i=favIndex(st.obs);if(i<0)return;const n=favs[i].n
 // 撮影地の印
 const spotLy=L.layerGroup().addTo(map);
 PRE.forEach(([n,la,lo],i)=>L.circleMarker([la,lo],{pane:'top',radius:5,className:'sp',weight:2,fillOpacity:1})
-  .bindTooltip(esc(n),{permanent:true,direction:'right',offset:[6,0],className:'lbl spl'}).on('click',e=>{L.DomEvent.stop(e);pick(i)}).addTo(spotLy));
+  .bindTooltip(esc(n),{permanent:true,direction:'right',offset:[6,0],className:'lbl spl'}).on('click',e=>{L.DomEvent.stop(e);if(st.mode==='place')pick(i)}).addTo(spotLy));
 const zcls=()=>map.getContainer().classList.toggle('z10',map.getZoom()>=10);map.on('zoomend',zcls);zcls();
 
 // 地図データ
@@ -596,7 +598,7 @@ get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=
 
 function start(d){
   st={...st,...(d||{})};
-  $('date').value=st.date;$('lh').value=st.lh;if(!$('lh').value)$('lh').value='g';st.lh=$('lh').value;$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
+  $('date').value=st.date;$('lh').value='g';st.lh='g';$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
   legend();setBase(st.bm||'pale');$('per').value=st.per||'next';if(!$('per').value)$('per').value='next';
   favs=lsGet();if(!favs.length&&Array.isArray(st.favs))favs=st.favs;st.favs=favs;renderFavs();
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
