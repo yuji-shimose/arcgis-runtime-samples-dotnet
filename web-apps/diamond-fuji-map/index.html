@@ -114,8 +114,15 @@ path.ct{stroke:var(--mute);fill:var(--mute)}
 @media(max-width:860px){
 .app{grid-template-columns:minmax(0,1fr);height:auto}
 #map{height:60vh;min-height:380px}
-#map{grid-column:1;grid-row:1}
-aside{grid-column:1;grid-row:2;border-right:0;border-top:1px solid var(--line)}
+.app{display:flex;flex-direction:column;min-height:0}
+aside{display:contents}
+[role=tabpanel]:not([hidden]){display:contents}
+.tabs,.cond,.out{background:var(--panel);padding-left:12px;padding-right:12px}
+aside .tabs{order:1;margin:0;padding-top:12px;padding-bottom:10px}
+.cond{order:2;padding-bottom:12px}
+#map{order:3;flex:none}
+.out{order:4;padding-top:12px;padding-bottom:24px;border-top:1px solid var(--line)}
+.out .leg{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
@@ -170,6 +177,7 @@ h1{font-size:16px}
 <button type="button" role="tab" id="t-place" aria-controls="p-place" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>場所から日付を探す<small>ここでは、いつ見える？</small></button>
 </div>
 <section id="p-date" role="tabpanel" aria-labelledby="t-date">
+<div class="cond">
 <div class="row">
 <button type="button" id="prev" aria-label="前の日">‹</button>
 <input type="date" id="date" aria-label="日付">
@@ -177,11 +185,15 @@ h1{font-size:16px}
 <button type="button" id="play" class="pri">再生</button>
 </div>
 <label class="f">観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
+</div>
+<div class="out">
 <div class="leg" id="leg"></div>
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
+</div>
 
 </section>
 <section id="p-place" role="tabpanel" aria-labelledby="t-place" hidden>
+<div class="cond">
 <form id="sf" class="row" role="search">
 <input type="search" id="place" placeholder="地名・住所・緯度,経度" aria-label="場所（地名・住所・緯度,経度）" autocomplete="off" enterkeyhint="search">
 <button type="submit" class="pri">検索</button>
@@ -199,8 +211,11 @@ h1{font-size:16px}
 <label class="f">期間<select id="per"></select></label>
 <label class="f">目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
+</div>
+<div class="out">
 <div class="geo" id="geo">場所を検索するか、地図をクリックするか、撮影地を選んでください。</div>
 <div class="res" id="res"></div>
+</div>
 </section>
 
 </aside>
