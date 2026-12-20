@@ -62,6 +62,10 @@ path.ld{fill:var(--land);stroke:var(--edge);fill-opacity:1}
 path.rg{stroke:var(--ring)}
 path.sl{stroke:var(--ink)}
 path.sp{stroke:#fff;fill:var(--top)}
+path.fvm{stroke:#fff;fill:#e6a700}
+.fav{margin-top:8px;display:grid;gap:6px}
+.fav input{flex:1;min-width:8em}
+.fav[hidden],.fav [hidden]{display:none}
 #map:not(.z10) .spl{display:none}
 .spl{font-size:11px}
 path.sl.bad{stroke:#e03131}
@@ -139,6 +143,10 @@ body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
 <div class="smsg" id="smsg"></div>
 <div class="cand" id="cand"></div>
 <label class="f">撮影地<select id="spot"><option value="">地図をクリックして選ぶ</option></select></label>
+<div class="fav" id="fav" hidden>
+<div class="row" id="fvrow"><input id="fvn" placeholder="名前（例：自宅の屋上）" aria-label="お気に入りの名前" maxlength="40" enterkeyhint="done"><button type="button" id="fvadd">☆ お気に入りに登録</button></div>
+<div class="row" id="fvon" hidden><span>★ お気に入りに登録済み</span><button type="button" id="fvdel">外す</button></div>
+</div>
 <label class="f">期間<select id="per"></select></label>
 <label class="f">目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
@@ -288,7 +296,7 @@ $('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();if(st.obs
 
 // 観測地点
 function calcObs(){
-  obsLy.clearLayers();const o=st.obs;if(!o)return;
+  obsLy.clearLayers();const o=st.obs;favUi();if(!o)return;
   $('hint').style.display='none';
   const h=Math.max(0,+$('oh').value||0);o.h=h;
   const s=Diamond.toSummit(o.lat,o.lon,h),body=st.body,x=TX[body];
@@ -391,7 +399,42 @@ $('oh').addEventListener('input',()=>{if(st.obs){st.obs.h=+$('oh').value||0;save
 function pick(i){const [n,la,lo,h]=PRE[i];$('spot').value=String(i);
   $('oh').value=h;st.obs={lat:la,lon:lo,h,name:n,si:i};save();calcObs();
   map.flyToBounds(L.latLngBounds([[la,lo],[FUJI.lat,FUJI.lon]]).pad(.25),{duration:.6,maxZoom:10})}
-$('spot').addEventListener('change',()=>{if($('spot').value!=='')pick(+$('spot').value)});
+$('spot').addEventListener('change',()=>{const v=$('spot').value;if(v[0]==='f')pickFav(+v.slice(1));else if(v!=='')pick(+v)});
+
+// お気に入り（このブラウザに保存。claude.ai のページではページの状態にも保存）
+const FK='diamond-fuji-favs';
+let favs=[],favKey='';
+const lsGet=()=>{try{const a=JSON.parse(localStorage.getItem(FK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const lsSet=()=>{try{localStorage.setItem(FK,JSON.stringify(favs))}catch(e){}};
+const favIndex=o=>o?favs.findIndex(f=>Math.abs(f.lat-o.lat)<1e-5&&Math.abs(f.lon-o.lon)<1e-5):-1;
+const favLy=L.layerGroup().addTo(map);
+function renderFavs(){
+  const s=$('spot'),cur=s.value;
+  s.querySelector('#fvg')?.remove();
+  if(favs.length)s.options[0].insertAdjacentHTML('afterend',`<optgroup id="fvg" label="★ お気に入り">${favs.map((f,i)=>`<option value="f${i}">${esc(f.name)}</option>`).join('')}</optgroup>`);
+  s.value=cur;if(s.value!==cur)s.value='';
+  favLy.clearLayers();
+  favs.forEach((f,i)=>L.circleMarker([f.lat,f.lon],{pane:'top',radius:6,className:'fvm',weight:2,fillOpacity:1})
+    .bindTooltip('★ '+esc(f.name),{permanent:true,direction:'right',offset:[6,0],className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);pickFav(i)}).addTo(favLy));
+  favUi();
+}
+function favUi(){
+  const o=st.obs;$('fav').hidden=!o;if(!o)return;
+  const fi=favIndex(o),key=o.lat+','+o.lon;
+  $('fvrow').hidden=fi>=0;$('fvon').hidden=fi<0;
+  if(key!==favKey){favKey=key;$('fvn').value=o.name&&!['現在地','指定した緯度・経度'].includes(o.name)?o.name:''}
+  if(fi>=0)$('spot').value='f'+fi;
+}
+function saveFavs(){st.favs=favs;lsSet();save();renderFavs()}
+function pickFav(i){const f=favs[i];if(!f)return;
+  $('spot').value='f'+i;$('oh').value=f.h;st.obs={lat:f.lat,lon:f.lon,h:f.h,name:f.name};save();calcObs();
+  map.flyToBounds(L.latLngBounds([[f.lat,f.lon],[FUJI.lat,FUJI.lon]]).pad(.25),{duration:.6,maxZoom:10})}
+$('fvadd').onclick=()=>{const o=st.obs;if(!o)return;
+  const name=$('fvn').value.trim()||'地点 '+(favs.length+1);
+  favs.push({name,lat:+o.lat.toFixed(6),lon:+o.lon.toFixed(6),h:Math.round((+o.h||0)*10)/10});
+  o.name=name;delete o.si;saveFavs();calcObs()};
+$('fvn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('fvadd').click()}});
+$('fvdel').onclick=()=>{const i=favIndex(st.obs);if(i<0)return;favs.splice(i,1);$('spot').value='';saveFavs()};
 // 撮影地の印
 const spotLy=L.layerGroup().addTo(map);
 PRE.forEach(([n,la,lo],i)=>L.circleMarker([la,lo],{pane:'top',radius:5,className:'sp',weight:2,fillOpacity:1})
@@ -408,6 +451,7 @@ function start(d){
   st={...st,...(d||{})};
   $('date').value=st.date;$('lh').value=st.lh;if(!$('lh').value)$('lh').value='g';st.lh=$('lh').value;$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
   legend();setBase(st.bm||'pale');$('per').value=st.per||'next';if(!$('per').value)$('per').value='next';
+  favs=lsGet();if(!favs.length&&Array.isArray(st.favs))favs=st.favs;st.favs=favs;renderFavs();
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
   drawLines();
 }
