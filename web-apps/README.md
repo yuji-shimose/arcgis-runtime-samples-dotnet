@@ -7,7 +7,7 @@
 ```sh
 cd web-apps
 python3 -m http.server 8000
-# http://localhost:8000/diamond-fuji-map/ などを開く
+# http://localhost:8000/diamond-fuji-map/ を開く
 ```
 
 ## GitHub Pages で公開する
@@ -18,7 +18,7 @@ python3 -m http.server 8000
 2. 「Settings」→「Pages」→「Build and deployment」の「Source」を「GitHub Actions」にする
 3. 「Actions」タブの「Deploy web apps to Pages」で「Run workflow」を押す
 
-公開先は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。トップページ（`web-apps/index.html`）から各アプリを開けます。公開したページは誰でも見られます。
+公開先は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。トップページ（`web-apps/index.html`）を開くと、ダイヤモンド富士マップへ移動します。公開したページは誰でも見られます。
 
 ## diamond-fuji-map：ダイヤモンド富士・パール富士マップ
 
@@ -47,15 +47,11 @@ python3 -m http.server 8000
 - 見通し判定には約300 m（富士山から約120 km 以遠は約1 km）の格子を使っています。富士山そのもの（山頂から10 km 以内）と観測地点から500 m 以内は判定から除いています。木、建物、天候は考慮していません。
 - 精度は、太陽は日付が±1日・時刻が数分程度の目安です。
 
-## japan-prefectures-map：日本の都道府県マップ
-
-QGIS のレイヤパネルと属性テーブルを Leaflet で再現した地図です（qgis2web 風）。47都道府県を人口・面積・人口密度で段階的に色分けし、地方区分と県庁所在地を重ねて表示します。人口（2020年国勢調査）と面積は概数を手で入力したサンプルデータです。
-
 ## データの出典
 
 - 背景地図：国土地理院 [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（淡色地図・標準地図・陰影起伏図・写真）。claude.ai のページでは外部の画像を読み込めないため、自動で塗り分けの地図に切り替わります。
 - 境界：[dataofjapan/land](https://github.com/dataofjapan/land)（出典：地球地図日本・国土地理院）を mapshaper で簡略化しました。営利目的で使う場合は、配布元の条件に従い地球地図日本への利用報告が必要です。
-- 県庁所在地の座標：dataofjapan/land `prefecturalCapital.csv`
+- 目印の県庁所在地の座標：dataofjapan/land `prefecturalCapital.csv`
 - 標高：国土地理院 標高タイル（dem_png）
 - 地名・住所の検索：国土地理院 地名検索 API（ページから直接呼び出します。claude.ai のページでは使えないため、緯度・経度の入力か地図のクリックで指定します）
 - 撮影地の座標と標高：国土地理院 地名検索 API・標高 API。ただし高尾山、都庁、スカイツリー、横浜ランドマークタワーは目安の値です。
