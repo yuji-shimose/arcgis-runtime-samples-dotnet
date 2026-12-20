@@ -109,6 +109,19 @@ path.blk{stroke:#fff;fill:#e03131}
 .next b{font-size:24px;line-height:1.2;font-weight:900}
 .next span{font-size:14px}
 path.ct{stroke:var(--mute);fill:var(--mute)}
+.loc button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:4px;background:#fff;color:#333;cursor:pointer}
+.loc button svg{width:20px;height:20px}
+.loc button[data-s=on]{color:#1a73e8}
+.loc button[data-s=wait] svg{animation:locp 1s ease-in-out infinite alternate;color:#1a73e8}
+@keyframes locp{from{opacity:.3}to{opacity:1}}
+.locmsg{position:absolute;left:42px;top:2px;width:max-content;max-width:min(260px,60vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;line-height:1.4}
+.locmsg:empty{display:none}
+.loc{position:relative}
+.me{display:block;width:22px;height:22px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
+path.meacc{fill:#1a73e8;fill-opacity:.12;stroke:#1a73e8;stroke-opacity:.5}
+.mepop{font:inherit;font-size:14px;text-align:center}
+.mepop button{margin-top:6px}
+@media(prefers-reduced-motion:reduce){.loc button[data-s=wait] svg{animation:none}}
 .hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;pointer-events:none;white-space:nowrap}
 #busy{display:none;color:var(--mute);font-size:13px;margin-left:4px}
 @media(max-width:860px){
@@ -296,6 +309,38 @@ for(const km of[25,50,100,150,200]){
 }
 
 const lineLy=L.layerGroup().addTo(map),obsLy=L.layerGroup().addTo(map);
+
+// 現在地の表示（地図左上のボタンで オン／オフ）
+const meLy=L.layerGroup().addTo(map);
+let meWatch=null,meDot=null,meAcc=null,mePos=null,meFirst=false;
+const LocCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
+  const d=L.DomUtil.create('div','leaflet-bar loc');
+  d.innerHTML='<button type="button" id="locb" data-s="off" aria-pressed="false" aria-label="現在地を表示" title="現在地を表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><div class="locmsg" id="locmsg" role="status"></div>';
+  L.DomEvent.disableClickPropagation(d);return d}});
+new LocCtl().addTo(map);
+let locT=0;
+function locMsg(t){const m=$('locmsg');m.textContent=t;clearTimeout(locT);if(t)locT=setTimeout(()=>m.textContent='',6000)}
+function locState(k){const b=$('locb');b.dataset.s=k;b.setAttribute('aria-pressed',String(k!=='off'));const t=k==='off'?'現在地を表示':'現在地の表示をやめる';b.title=t;b.setAttribute('aria-label',t)}
+function locStop(){if(meWatch!=null)navigator.geolocation.clearWatch(meWatch);meWatch=null;meLy.clearLayers();meDot=meAcc=mePos=null;locState('off')}
+function meContent(){
+  const d=document.createElement('div');d.className='mepop';
+  d.innerHTML='<b>現在地</b><br><button type="button" class="pri">ここで見られる日を調べる</button>';
+  d.querySelector('button').onclick=()=>{map.closePopup();if(mePos)setPlace(mePos[0],mePos[1],'現在地')};return d}
+$('locb').onclick=()=>{
+  if(meWatch!=null){if(mePos&&!map.getBounds().contains(mePos)){map.setView(mePos,Math.max(map.getZoom(),11));return}locStop();return}
+  if(!navigator.geolocation){locMsg('このブラウザでは現在地を使えません。');return}
+  locState('wait');meFirst=true;locMsg('現在地を調べています…');
+  meWatch=navigator.geolocation.watchPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||0;mePos=ll;
+    if(!meDot){
+      meAcc=L.circle(ll,{radius:acc,pane:'lines',className:'meacc',weight:1,interactive:false}).addTo(meLy);
+      meDot=L.marker(ll,{pane:'top',keyboard:false,title:'現在地',icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<span class="me"></span>'})}).bindPopup(meContent).addTo(meLy);
+    }else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
+    locState('on');
+    if(meFirst){meFirst=false;locMsg('');map.setView(ll,Math.max(map.getZoom(),11))}
+  },e=>{const keep=meDot;if(!keep)locStop();locMsg(e.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください。':'現在地を取得できませんでした。')},
+  {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
+};
 let playing=false,job=0,rows=[],hiddenObs=false;
 
 function parseDate(){const [y,m,d]=$('date').value.split('-').map(Number);return {y,m,d}}
