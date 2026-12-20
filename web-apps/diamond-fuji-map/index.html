@@ -109,12 +109,13 @@ path.blk{stroke:#fff;fill:#e03131}
 .next b{font-size:24px;line-height:1.2;font-weight:900}
 .next span{font-size:14px}
 path.ct{stroke:var(--mute);fill:var(--mute)}
-.loc button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:4px;background:#fff;color:#333;cursor:pointer}
-.loc button svg{width:20px;height:20px}
+.leaflet-control-zoom.leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:22px}
+.loc button{display:grid;place-items:center;width:40px;height:40px;min-width:0;min-height:0;padding:0;border:0;border-radius:2px;background:#fff;color:#333;cursor:pointer}
+.loc button svg{width:22px;height:22px}
 .loc button[data-s=on]{color:#1a73e8}
 .loc button[data-s=wait] svg{animation:locp 1s ease-in-out infinite alternate;color:#1a73e8}
 @keyframes locp{from{opacity:.3}to{opacity:1}}
-.locmsg{position:absolute;left:42px;top:2px;width:max-content;max-width:min(260px,60vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;line-height:1.4}
+.locmsg{position:absolute;left:50px;top:2px;width:max-content;max-width:min(260px,60vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;line-height:1.4}
 .locmsg:empty{display:none}
 .loc{position:relative}
 .me{display:block;width:22px;height:22px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
