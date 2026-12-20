@@ -1,0 +1,36 @@
+# Pixel Watch（Wear OS）アプリをビルドし、APK をダウンロードできるようにする
+# 結果：Actions タブ → 「Build Pixel Watch app」→ 実行結果の「Artifacts」から fuji-watch-apk を取得
+name: Build Pixel Watch app
+
+on:
+  push:
+    paths:
+      - "wear-app/**"
+      - "web-apps/diamond-fuji-map/data/**"
+      - ".github/workflows/wear-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wear-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: テスト（計算が Web 版と一致するか）
+        run: ./gradlew testDebugUnitTest
+      - name: APK を作る
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuji-watch-apk
+          path: wear-app/app/build/outputs/apk/release/app-release.apk
