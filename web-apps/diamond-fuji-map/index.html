@@ -41,7 +41,15 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .leg[hidden]{display:none}
 .leg div{display:flex;gap:8px;align-items:center}
 .lk{width:26px;height:0;border-top:4px solid;flex:none;border-radius:2px}
-.sum{margin-top:8px;font-size:14px;color:var(--mute)}
+.sum{margin-top:8px;font-size:14px}
+.dlh{font-size:16px;margin:0 0 8px}
+.dl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dl button{width:100%;display:flex;align-items:center;gap:10px;text-align:start;min-height:48px;padding:6px 12px;font-size:15px;background:var(--bg)}
+.dl .tag{flex:none;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.dl b{flex:none;font-variant-numeric:tabular-nums}
+.dl .nm{flex:1}
+.dl .ar{flex:none;color:var(--mute);font-size:20px}
+.dln{margin:0;color:var(--mute)}
 .sum b{color:var(--ink)}
 .res{margin-top:10px}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px}
@@ -639,10 +647,25 @@ function drawSpots(){
     const mk=L.circleMarker([lat,lon],{pane:'top',radius:date?7:5,className:cls,weight:2,fillOpacity:1}).bindTooltip(label,{permanent:true,direction:'right',offset:[6,0],className:'lbl'+(date||cls==='fvm'?'':' spl')});
     mk.on('click',e=>{L.DomEvent.stop(e);date?showInfo(spotPop(name,lat,lon,r)):onPick()});
     mk.addTo(ly);
+    if(date)seen.push({name,lat,lon,r,fav:cls==='fvm'});
   };
+  const seen=[];
   PRE.forEach(([n,la,lo,h],i)=>put(spotLy,n,la,lo,h,'sp',esc(n),()=>pick(i)));
   favs.forEach((f,i)=>put(favLy,f.name,f.lat,f.lon,f.h,'fvm','★ '+esc(f.name),()=>pickFav(i)));
+  if(date&&y)dayList(seen,y,m,d);
 }
+// その日に見える場所の一覧（「日付から場所を探す」の地図の下）
+let daySeen=[];
+function dayList(seen,y,m,d){
+  const x=TX[st.body],wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
+  daySeen=seen.sort((a,b)=>a.r.t-b.r.t);
+  $('sum').innerHTML=`<h3 class="dlh">${m}月${d}日（${wd}）に${x.name}が見える場所</h3>`+(daySeen.length?
+    `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${s.r.rise?x.c[0]:x.c[1]}">${s.r.rise?x.rise:x.set}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
+    :`<p class="dln">この日に${x.name}が見える撮影地・お気に入りはありません。前後の日も見てみてください。</p>`);
+}
+$('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const s=daySeen[+b.dataset.i];if(!s)return;
+  map.setView([s.lat,s.lon],Math.max(map.getZoom(),10));showInfo(spotPop(s.name,s.lat,s.lon,s.r));
+  if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 const zcls=()=>map.getContainer().classList.toggle('z10',map.getZoom()>=10);map.on('zoomend',zcls);zcls();
 
 // 地図データ
