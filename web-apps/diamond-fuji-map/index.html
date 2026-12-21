@@ -22,10 +22,18 @@ header{position:sticky;top:0;z-index:1100;background:var(--top);color:#fff;paddi
 html{scroll-padding-top:68px}
 h1{margin:0;font-size:20px;line-height:1.2;font-weight:900;flex:1 1 auto}
 h1 span{display:inline-block}
-.app{display:grid;grid-template-columns:380px minmax(0,1fr);align-items:start;min-height:calc(100vh - 60px)}
-#map{grid-column:2;grid-row:1;position:sticky;top:60px;width:100%;max-width:calc((100vh - 60px)*1.5);aspect-ratio:3/2;background:var(--sea)}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;min-height:calc(100vh - 60px)}
+#map{grid-column:2;grid-row:2;position:sticky;top:108px;width:100%;max-width:calc((100vh - 108px)*1.5);aspect-ratio:3/2;background:var(--sea)}
+.sech{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:16px;line-height:1.3}
+.sech .n{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--top);color:#fff;font-size:14px}
+.sech small{font-weight:700;font-size:14px;color:var(--mute)}
+.sech-cond{margin:0 0 10px}
+.sech-res{grid-column:2;grid-row:1;position:sticky;top:60px;z-index:2;min-height:48px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sech-res .n,.sech-out .n{background:var(--ink);color:var(--bg)}
+.sech-out{margin:0 0 10px}
+.out{margin-top:16px;padding-top:12px;border-top:2px dashed var(--line)}
 .leaflet-container{font:inherit;background:var(--sea)}
-aside{grid-column:1;grid-row:1;align-self:stretch;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
+aside{grid-column:1;grid-row:1/span 2;align-self:stretch;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
 h2{font-size:17px;margin:18px 0 8px;line-height:1.3}
 h2:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -150,12 +158,15 @@ path.meacc{fill:#1a73e8;fill-opacity:.12;stroke:#1a73e8;stroke-opacity:.5}
 .app{display:flex;flex-direction:column;align-items:stretch;min-height:0}
 aside{display:contents}
 [role=tabpanel]:not([hidden]){display:contents}
-.tabs,.cond,.out{background:var(--panel);padding-left:12px;padding-right:12px}
-aside .tabs{order:1;margin:0;padding-top:12px;padding-bottom:10px}
-.cond{order:2;padding-bottom:12px}
-#map{order:3;flex:none}
-.out{order:4;padding-top:12px;padding-bottom:24px;border-top:1px solid var(--line)}
-.out }
+.sech-cond,.tabs,.cond{background:var(--panel);padding-left:12px;padding-right:12px}
+.sech-out{display:none}
+.sech-cond{order:0;margin:0;padding-top:14px;padding-bottom:10px}
+aside .tabs{order:1;margin:0;padding-top:0;padding-bottom:10px}
+.cond{order:2;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.sech-res{order:3;position:static;margin-top:10px;padding:14px 12px 10px;border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -6px 10px -8px rgba(0,0,0,.25)}
+#map{order:4;flex:none;top:auto}
+.out{order:5;margin-top:0;padding:14px 12px 24px;border-top:0;background:var(--bg)}
+}
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 body.moon{--top:#24489c;--c1:#1c7ed6;--c2:#7048e8}
 .seg{display:flex;flex:none;border:2px solid #fff;border-radius:99px;overflow:hidden}
@@ -202,8 +213,10 @@ h1{font-size:16px}
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
 <div class="app">
+<div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small></div>
 <div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="spinfo" id="spinfo" hidden role="status"><div class="in"></div><button type="button" class="x" aria-label="閉じる">×</button></div><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
+<div class="sech sech-cond"><span class="n">1</span>検索条件</div>
 <div class="tabs" role="tablist" aria-label="調べ方">
 <button type="button" role="tab" id="t-date" aria-controls="p-date" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日付から場所を探す<small>この日、どこで見える？</small></button>
 <button type="button" role="tab" id="t-place" aria-controls="p-place" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>場所から日付を探す<small>ここでは、いつ見える？</small></button>
@@ -219,6 +232,7 @@ h1{font-size:16px}
 <label class="f" hidden>観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
 </div>
 <div class="out">
+<div class="sech sech-out"><span class="n">2</span>検索結果</div>
 <div class="leg" id="leg" hidden></div>
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
 </div>
@@ -245,6 +259,7 @@ h1{font-size:16px}
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
 </div>
 <div class="out">
+<div class="sech sech-out"><span class="n">2</span>検索結果</div>
 <div class="geo" id="geo">場所を検索するか、地図をクリックするか、撮影地を選んでください。</div>
 <div class="res" id="res"></div>
 </div>
@@ -432,7 +447,7 @@ $('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();drawSpots
 
 // 観測地点
 function calcObs(){
-  obsLy.clearLayers();const o=st.obs;favUi();if(!o)return;
+  obsLy.clearLayers();const o=st.obs;favUi();resDesc();if(!o)return;
   const h=Math.max(0,+$('oh').value||0);o.h=h;
   const s=Diamond.toSummit(o.lat,o.lon,h),body=st.body,x=TX[body];
   const v=Diamond.sight(o.lat,o.lon,h);
@@ -474,6 +489,12 @@ function calcObs(){
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
 // 調べ方の切り替え：日付から場所／場所から日付
+function resDesc(){
+  const x=TX[st.body];let t='';
+  if(st.mode==='date'){const {y,m,d}=parseDate();if(y)t=`${m}月${d}日（${WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}）の${x.name}`}
+  else t=st.obs?`${st.obs.name||'選んだ地点'}から見る${x.name}`:'場所を選ぶと表示します';
+  $('resdesc').textContent=t;
+}
 function setMode(m){
   if(m!=='date'&&m!=='place')m='date';
   st.mode=m;save();
@@ -639,7 +660,7 @@ $('spinfo').querySelector('.x').onclick=hideInfo;
 L.DomEvent.disableClickPropagation($('spinfo'));L.DomEvent.disableScrollPropagation($('spinfo'));
 map.on('click',hideInfo);
 function drawSpots(){
-  hideInfo();
+  hideInfo();resDesc();
   spotLy.clearLayers();favLy.clearLayers();
   const date=st.mode==='date',{y,m,d}=parseDate(),body=st.body;
   const put=(ly,name,lat,lon,h,cls,label,onPick)=>{
@@ -659,7 +680,7 @@ let daySeen=[];
 function dayList(seen,y,m,d){
   const x=TX[st.body],wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
   daySeen=seen.sort((a,b)=>a.r.t-b.r.t);
-  $('sum').innerHTML=`<h3 class="dlh">${m}月${d}日（${wd}）に${x.name}が見える場所</h3>`+(daySeen.length?
+  $('sum').innerHTML=`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・時刻順）`:''}</h3>`+(daySeen.length?
     `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${s.r.rise?x.c[0]:x.c[1]}">${s.r.rise?x.rise:x.set}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
     :`<p class="dln">この日に${x.name}が見える撮影地・お気に入りはありません。前後の日も見てみてください。</p>`);
 }
