@@ -70,6 +70,7 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .card .bar i{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;background:var(--c1);border:2px solid var(--bg)}
 .card .bar::after{content:"";position:absolute;left:50%;top:-4px;height:16px;border-left:2px solid var(--ink)}
 .geo{font-size:13px;color:var(--mute);margin-top:6px}
+.geo:empty{display:none}
 .menub{flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;border:0;border-radius:10px;background:transparent;color:#fff;cursor:pointer;padding:0;margin-left:-6px}
 .menub:hover{background:rgba(255,255,255,.18)}
 .menub:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
@@ -232,7 +233,7 @@ h1{font-size:16px}
 <h3>グレーの地域</h3>
 <p>地図のグレーの地域は、1年を通して（パール富士は月の通り道の範囲で）山頂に太陽・月が重ならない場所です。富士山頂の方向に太陽・月が来ない場所と、手前の地形で山頂が隠れる場所が当たります。約1 km四方のマスの中に1か所でも見える地点があればグレーにしていません。富士山から250 kmより遠い所は調べていません。</p>
 <h3>データの出典</h3>
-<p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。撮影地の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
+<p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。地点の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
 <div class="app">
 <div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small></div>
@@ -269,20 +270,20 @@ h1{font-size:16px}
 </form>
 <div class="smsg" id="smsg"></div>
 <div class="cand" id="cand"></div>
-<label class="f">撮影地<select id="spot"><option value="">地図をクリックして選ぶ</option></select></label>
+<label class="f">地点<select id="spot"><option value="">地図をクリックして選ぶ</option></select></label>
 <div class="fav" id="fav" hidden>
 <div class="row" id="fvrow"><input id="fvn" placeholder="名前（例：自宅の屋上）" aria-label="お気に入りの名前" maxlength="40" enterkeyhint="done"><button type="button" id="fvadd">☆ お気に入りに登録</button></div>
 <div class="row" id="fvon" hidden><span>★ お気に入りに登録済み</span><button type="button" id="fvdel">外す</button></div>
 </div>
 <div class="fmsg" id="fmsg" role="status"></div>
 <div class="favs" id="favs"></div>
-<label class="f">期間<select id="per"></select></label>
+<label class="f" hidden>期間<select id="per"></select></label>
 <label class="f" hidden>目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
 </div>
 <div class="out">
 <div class="sech sech-out"><span class="n">2</span>検索結果</div>
-<div class="geo" id="geo">場所を検索するか、地図をクリックするか、撮影地を選んでください。</div>
+<div class="geo" id="geo"></div>
 <div class="res" id="res"></div>
 </div>
 </section>
@@ -430,7 +431,7 @@ function legend(){
     [`<span class="lk" style="border-color:${x.c[1]}"></span>`,`${x.set}の${x.name}が見える場所（富士山の東側）`],
     [`<span class="lk" style="border-top-style:dotted;border-color:var(--mute)"></span>`,'点線：手前の地形で山頂が隠れる区間'],
     ['<span class="lg-gray"></span>','グレー：1年を通して見えない地域'],
-    ['<span class="lg-dot" style="background:var(--top)"></span>','撮影地（「日付から場所を探す」では、その日に見える所だけ）'],
+    ['<span class="lg-dot" style="background:var(--top)"></span>','地点（「日付から場所を探す」では、その日に見える所だけ）'],
     ['<span class="lg-dot" style="background:#e6a700"></span>','★ お気に入り'],
     ['<span class="lg-dot lg-me"></span>','現在地'],
     ['<svg class="lg-fuji" viewBox="0 0 30 24"><path d="M1 23 11 6h8l10 17z" fill="#5a6b7c"/><path d="M11 6h8l3.2 5.4-3-1.2-2 2-2.2-2-2.4 2-2-1.6-2.8 1z" fill="#fff"/></svg>','富士山（剣ヶ峰 3,776 m）。点線の円は富士山からの距離'],
@@ -665,7 +666,7 @@ $('fvadd').onclick=()=>{const o=st.obs;if(!o)return;
   const name=$('fvn').value.trim()||'地点 '+(favs.length+1);
   favs.push({name,lat:+o.lat.toFixed(6),lon:+o.lon.toFixed(6),h:Math.round((+o.h||0)*10)/10});
   o.name=name;delete o.si;saveFavs();calcObs();
-  fmsg(`「${name}」をお気に入りに登録しました。下の「★ お気に入り」か、撮影地の一覧から選べます。`+(lsOk()?'':'（このブラウザでは保存できないため、ページを閉じると消えます）'))};
+  fmsg(`「${name}」をお気に入りに登録しました。下の「★ お気に入り」か、地点の一覧から選べます。`+(lsOk()?'':'（このブラウザでは保存できないため、ページを閉じると消えます）'))};
 $('fvn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('fvadd').click()}});
 $('fvdel').onclick=()=>{const i=favIndex(st.obs);if(i<0)return;const n=favs[i].name;favs.splice(i,1);$('spot').value='';saveFavs();fmsg(`「${n}」をお気に入りから外しました。`)};
 // 撮影地の印
@@ -728,7 +729,7 @@ function dayList(seen,y,m,d){
   daySeen=seen.sort((a,b)=>a.r.t-b.r.t);
   $('sum').innerHTML=`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・時刻順）`:''}</h3>`+(daySeen.length?
     `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${s.r.rise?x.c[0]:x.c[1]}">${s.r.rise?x.rise:x.set}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
-    :`<p class="dln">この日に${x.name}が見える撮影地・お気に入りはありません。前後の日も見てみてください。</p>`);
+    :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。前後の日も見てみてください。</p>`);
 }
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const s=daySeen[+b.dataset.i];if(!s)return;
   map.setView([s.lat,s.lon],Math.max(map.getZoom(),10));showInfo(spotPop(s.name,s.lat,s.lon,s.r));
@@ -744,7 +745,7 @@ get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=
 function start(d){
   st={...st,...(d||{})};
   $('date').value=st.date;$('lh').value='g';st.lh='g';$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
-  legend();setBase(st.bm||'pale');$('per').value=st.per||'next';if(!$('per').value)$('per').value='next';
+  legend();setBase(st.bm||'pale');$('per').value='next';st.per='next';
   favs=lsGet();if(!favs.length&&Array.isArray(st.favs))favs=st.favs;st.favs=favs;renderFavs();
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
   setMode(st.mode||(st.obs?'place':'date'));
