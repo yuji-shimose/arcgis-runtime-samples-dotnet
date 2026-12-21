@@ -295,6 +295,18 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .res .dln{font-size:13px;margin:0 0 6px}
 .none{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
 .none p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.verdict{margin-top:4px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-top:6px solid;background:var(--bg);color:var(--ink)}
+.verdict.ok{border-top-color:#2f9e44}.verdict.mid{border-top-color:#f08c00}.verdict.no{border-top-color:#e03131}
+.verdict .vt{display:block;font-size:19px;line-height:1.35}
+.verdict .vw{margin:4px 0 0;font-size:13px;color:var(--mute);line-height:1.6}
+.ck{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.ck li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.ck li span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:14px;font-weight:900}
+.ck .y span{background:#2f9e44}.ck .m span{background:#f08c00}.ck .n span{background:#e03131}
+.ck .n{color:var(--mute)}
+.vmore{margin-top:8px;font-size:13px}
+.vmore summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.vmore p{margin:0 0 6px;color:var(--mute);line-height:1.6}
 </style>
 </head>
 <body>
@@ -599,8 +611,6 @@ function calcObs(){
       L.circleMarker([a.lat,a.lon],{pane:'top',radius:7,className:'blk',weight:3,fillOpacity:1}).bindTooltip(`ここで隠れる：標高 ${Math.round(a.z)} m`,{direction:'top',className:'tm'}).addTo(obsLy)}
     else{const tight=v.ang<0.15;vk=tight?'mid':'ok';vt=tight?'山頂がぎりぎり見えます':'山頂まで見通せます';
       vd=(a.km<11?'手前に山頂をさえぎる地形はありません。':`いちばん視線に近い地形は${where}で、視線より約 ${Math.round(v.margin)} m 低い位置です（見上げる角度で ${v.ang.toFixed(2)}° の余裕）。`)+(tight?'標高データの誤差や木・建物で見えないことがあります。':'')}}
-  $('geo').innerHTML=`<details class="vis ${vk||'ok'}"><summary><span class="vi" aria-hidden="true">${{ok:'✓',mid:'!',no:'✕'}[vk]||'・'}</span><b>${vt||'見通しは未判定です'}</b><span class="more">くわしく</span></summary>
-<p>${vd}</p><p>${esc(o.name||'選んだ地点')}：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details>`;
   hiddenObs=v&&!v.ok;
   const per=$('per').value||'next',now=new Date(),y0=now.getFullYear();
   const t0=Diamond.jst0(y0,now.getMonth()+1,now.getDate());
@@ -612,15 +622,28 @@ function calcObs(){
   let hidden=0;
   if(body==='moon'&&st.flt){const n=gs.length;gs=gs.filter(b=>b.phase.illum>=.05&&b.sunAlt<0);hidden=n-gs.length}
   rows=gs;
+  // ひとことで結論：山頂が見えるか ＋ ダイヤモンド（パール）富士が見られるか
+  const bn=body==='sun'?'太陽':'月',DIR=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+  const dir=DIR[Math.round(s.az/22.5)%16],see=v?v.ok:true,tight=vk==='mid';
+  let cls,title,why;
+  if(!see){cls='no';title='富士山頂が見えません';why=`手前の地形（富士山から ${v.at.km.toFixed(0)} km、標高 ${Math.round(v.at.z).toLocaleString('ja-JP')} m）にさえぎられます。地図の赤い点の場所です。`}
+  else if(gs.length){cls='ok';title=`${x.name}が見られます`;why=tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':''}
+  else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
+    why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
+  const ck=(ok,t)=>`<li class="${ok===true?'y':ok==='m'?'m':'n'}"><span aria-hidden="true">${ok===true?'✓':ok==='m'?'!':'✕'}</span>${t}</li>`;
+  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b>${why?`<p class="vw">${why}</p>`:''}<ul class="ck">`+
+    ck(see?(tight?'m':true):false,see?(tight?'富士山頂がぎりぎり見える':'富士山頂が見える'):'富士山頂が見えない')+
+    ck(see&&gs.length>0,see&&gs.length?`${x.name}：1年に${gs.length}回`:`${x.name}：見られない`)+`</ul>
+<details class="vmore"><summary>くわしく</summary><p>${vd}</p><p>${esc(o.name||'選んだ地点')}：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°（${dir}）・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details></div>`;
   const ymd=b=>`${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}）</small>`;
-  const nx=per==='next'&&gs[0]?gs[0]:null;
+  const nx=per==='next'&&gs[0]&&!hiddenObs?gs[0]:null;
   const next=nx?`<div class="next${hiddenObs?' dim':''}"><span>次に見られる日</span><b>${ymd(nx)} ${hm(nx.t)}</b><span>${(()=>{const n=Math.round((Date.UTC(nx.y,nx.m-1,nx.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);return n===0?'今日':n===1?'明日':'あと '+n+' 日'})()}・${nx.rise?x.rise:x.set}</span></div>`:'';
-  const note=(hiddenObs?'<p class="dln">山頂が見えないため、日時は計算上の参考です。</p>':'')+(hidden?`<p class="dln">月が見えにくい ${hidden} 回は除いています。</p>`:'');
-  $('res').innerHTML=gs.length?next+`<h3 class="dlh">${label}で見られる日（${gs.length}回）</h3>`+note+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map(b=>{
+  const note=(hiddenObs?'<p class="dln">山頂が見えないため、下は計算上の参考です（地形がなければ見られる日）。</p>':'')+(hidden?`<p class="dln">月が見えにくい ${hidden} 回は除いています。</p>`:'');
+  $('res').innerHTML=gs.length?next+`<h3 class="dlh">${hiddenObs?'参考：':''}${label}で見られる日（${gs.length}回）</h3>`+note+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map(b=>{
     const k=b.rise?x.rise:x.set,col=b.rise?x.c[0]:x.c[1],ad=Math.abs(b.diff);
     const sub=[ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
     return `<li><button type="button" class="go" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul><p class="dln dlf">日付を押すと、その日に見える場所を地図で見られます。</p>'
-  :`<div class="none"><b>${label}は見られる日がありません</b><p>${body==='sun'?'富士山のほぼ東か西（方位 約60〜120° または 約240〜300°）の地点で見られます。':'月は太陽より南北に広く動くので、範囲はやや広がります。'}</p></div>`;
+  :'';
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
 // 調べ方の切り替え：日付から場所／場所から日付
