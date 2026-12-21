@@ -46,7 +46,7 @@ input,select{min-height:44px;padding:6px 10px;border:1px solid var(--line);borde
 #date{flex:1 1 150px}
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.leg{display:grid;gap:4px;margin-top:6px;font-size:14px}
+.leg{display:grid;gap:8px;font-size:14px;line-height:1.45}
 .leg[hidden]{display:none}
 .leg div{display:flex;gap:8px;align-items:center}
 .lk{width:26px;height:0;border-top:4px solid;flex:none;border-radius:2px}
@@ -70,10 +70,27 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .card .bar i{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;background:var(--c1);border:2px solid var(--bg)}
 .card .bar::after{content:"";position:absolute;left:50%;top:-4px;height:16px;border-left:2px solid var(--ink)}
 .geo{font-size:13px;color:var(--mute);margin-top:6px}
-.infob{flex:none;display:grid;place-items:center;width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:transparent;color:#fff;cursor:pointer;padding:0}
-.infob:hover{background:rgba(255,255,255,.18)}
-.infob:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
-.infob svg{width:24px;height:24px}
+.menub{flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;border:0;border-radius:10px;background:transparent;color:#fff;cursor:pointer;padding:0;margin-left:-6px}
+.menub:hover{background:rgba(255,255,255,.18)}
+.menub:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
+.menub svg{width:26px;height:26px}
+dialog.drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);height:100%;max-height:none;border:0;border-right:1px solid var(--line);border-radius:0 14px 14px 0;background:var(--bg);color:var(--ink);padding:0 18px 24px;overflow:auto}
+dialog.drawer[open]{animation:drawin .18s ease-out}
+@keyframes drawin{from{transform:translateX(-100%)}to{transform:none}}
+dialog.drawer::backdrop{background:rgba(0,0,0,.4)}
+dialog.drawer .dh{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px}
+dialog.drawer h2{margin:0;font-size:18px}
+dialog.drawer section{border-top:1px solid var(--line);padding:12px 0}
+dialog.drawer h3{font-size:15px;margin:0 0 8px}
+dialog.drawer .x{width:44px;height:44px;min-width:0;font-size:26px;line-height:1;border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:50%;padding:0}
+#bm{width:100%;min-height:44px}
+.mitem{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:start;min-height:48px;font-size:15px}
+.leg .lgk{flex:none;width:30px;display:grid;place-items:center}
+.lg-gray{display:block;width:26px;height:16px;border-radius:3px;background:rgba(70,70,70,.41);border:1px solid var(--line)}
+.lg-dot{display:block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.lg-me{width:16px;height:16px;background:#1a73e8}
+.lg-fuji{width:26px;height:21px}
+@media(prefers-reduced-motion:reduce){dialog.drawer[open]{animation:none}}
 dialog#info{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0 20px 20px;font-size:14px;line-height:1.75}
 dialog#info::backdrop{background:rgba(0,0,0,.45)}
 dialog#info .dh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
@@ -120,9 +137,6 @@ path.blk{stroke:#fff;fill:#e03131}
 .vis{margin-top:8px;padding:8px 10px;border-radius:8px;border-left:5px solid;background:var(--bg);color:var(--ink)}
 .vis.ok{border-color:#2f9e44}.vis.mid{border-color:#f08c00}.vis.no{border-color:#e03131}
 .card.dim{opacity:.6}
-.bm{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;max-width:min(200px,45vw)}
-.bm label{display:block;font-weight:700;margin-bottom:2px}
-.bm select{min-height:36px;font-size:16px;padding:2px 6px;width:100%}
 #bmmsg{margin-top:4px;color:var(--mute);font-size:12px;line-height:1.4}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
 :root[data-theme=dark] #map.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
@@ -200,13 +214,18 @@ h1{font-size:16px}
 </head>
 <body>
 <header>
+<button type="button" id="menub" class="menub" aria-label="メニュー" title="メニュー" aria-haspopup="dialog" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <h1 id="ttl"><span>ダイヤモンド富士・</span><span>パール富士マップ</span></h1>
 <div class="seg" role="radiogroup" aria-label="天体">
 <label title="ダイヤモンド富士（太陽）"><input type="radio" name="body" id="b-sun" value="sun" checked><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="#ffb000"/><g stroke="#ffb000" stroke-width="2" stroke-linecap="round"><path d="M10 1v2M10 17v2M1 10h2M17 10h2M3.6 3.6l1.4 1.4M15 15l1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></g></svg><span class="tx">ダイヤモンド富士</span></label>
 <label title="パール富士（月）"><input type="radio" name="body" id="b-moon" value="moon"><svg viewBox="0 0 20 20"><path d="M13 2.5a8 8 0 1 0 4.5 12A7 7 0 0 1 13 2.5z" fill="#ffd84d"/></svg><span class="tx">パール富士</span></label>
 </div>
-<button type="button" id="infob" class="infob" aria-label="このマップについて" title="このマップについて" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg></button>
 </header>
+<dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
+<section><h3>凡例</h3><div class="leg" id="leg"></div></section>
+<section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
+<section><h3>このマップについて</h3><button type="button" id="infob" class="mitem" aria-haspopup="dialog">計算方法・グレーの地域・データの出典 <span aria-hidden="true">›</span></button></section>
+</dialog>
 <dialog id="info" aria-labelledby="info-h"><div class="dh"><h2 id="info-h">このマップについて</h2><button type="button" id="infox" class="x" aria-label="閉じる">×</button></div>
 <h3>計算方法</h3>
 <p>太陽の位置は天文計算の簡易式、月の位置はSchlyterの式と主な摂動項で計算し、観測地点から見た位置（視差）、地球の丸み、大気の屈折を含めています。目安の精度は、太陽は日付が±1日・時刻が数分、月は時刻が数分です。手前の地形による遮りは、国土地理院の標高タイルを約300 m（富士山から約120 km以遠は約1 km）の格子に間引いたデータで判定しています。細かい尾根、木、建物、天候は考慮していません。富士山そのもの（山頂から10 km以内）は判定から除き、山頂は剣ヶ峰（3,776 m）としています。月は1日に数度動くため、同じ場所で毎月見られるわけではありません。山頂から1°以内をかすめる日も候補として表示します。</p>
@@ -236,7 +255,7 @@ h1{font-size:16px}
 </div>
 <div class="out">
 <div class="sech sech-out"><span class="n">2</span>検索結果</div>
-<div class="leg" id="leg" hidden></div>
+
 <div class="sum" id="sum"></div><span id="busy">計算中…</span>
 </div>
 
@@ -325,11 +344,7 @@ const BASE={
   none:['なし（塗り分け）']
 };
 let baseLy=null,landLy=null,baseOk=null;
-const BmCtl=L.Control.extend({options:{position:'topright'},onAdd(){
-  const d=L.DomUtil.create('div','bm');
-  d.innerHTML=`<label for="bm">背景地図</label><select id="bm">${Object.entries(BASE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><div id="bmmsg" hidden></div>`;
-  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});
-new BmCtl().addTo(map);
+$('bm').innerHTML=Object.entries(BASE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 function setBase(k){
   if(!BASE[k]||(k!=='none'&&baseOk===false))k='none';
   $('bm').value=k;st.bm=k;save();
@@ -410,7 +425,16 @@ function legend(){
   const x=TX[st.body];
   document.body.classList.toggle('moon',st.body==='moon');
   drawGray();
-  $('leg').innerHTML=`<div><span class="lk" style="border-color:${x.c[0]}"></span>${x.rise}の${x.name}（富士山の西側で見える）</div><div><span class="lk" style="border-color:${x.c[1]}"></span>${x.set}の${x.name}（富士山の東側で見える）</div><div><span class="lk" style="border-top-style:dotted;border-color:var(--mute)"></span>点線：手前の地形で山頂が隠れる区間</div>`;
+  $('leg').innerHTML=[
+    [`<span class="lk" style="border-color:${x.c[0]}"></span>`,`${x.rise}の${x.name}が見える場所（富士山の西側）`],
+    [`<span class="lk" style="border-color:${x.c[1]}"></span>`,`${x.set}の${x.name}が見える場所（富士山の東側）`],
+    [`<span class="lk" style="border-top-style:dotted;border-color:var(--mute)"></span>`,'点線：手前の地形で山頂が隠れる区間'],
+    ['<span class="lg-gray"></span>','グレー：1年を通して見えない地域'],
+    ['<span class="lg-dot" style="background:var(--top)"></span>','撮影地（「日付から場所を探す」では、その日に見える所だけ）'],
+    ['<span class="lg-dot" style="background:#e6a700"></span>','★ お気に入り'],
+    ['<span class="lg-dot lg-me"></span>','現在地'],
+    ['<svg class="lg-fuji" viewBox="0 0 30 24"><path d="M1 23 11 6h8l10 17z" fill="#5a6b7c"/><path d="M11 6h8l3.2 5.4-3-1.2-2 2-2.2-2-2.4 2-2-1.6-2.8 1z" fill="#fff"/></svg>','富士山（剣ヶ峰 3,776 m）。点線の円は富士山からの距離'],
+  ].map(([k,t])=>`<div><span class="lgk">${k}</span><span>${t}</span></div>`).join('');
   $('flt-w').style.display=st.body==='moon'?'flex':'none';
 }
 function drawLines(done){
@@ -743,7 +767,9 @@ async function loadDem(){
 }
 const boot=d=>loadDem().then(()=>start(d));
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
-{const d=$('info');$('infob').onclick=()=>d.showModal();$('infox').onclick=()=>d.close();d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()})}
+{const mn=$('menu');$('menub').onclick=()=>mn.showModal();$('menux').onclick=()=>mn.close();
+ mn.addEventListener('click',e=>{const r=mn.getBoundingClientRect();if(e.target===mn&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))mn.close()})}
+{const d=$('info');$('infob').onclick=()=>{$('menu').close();d.showModal()};$('infox').onclick=()=>d.close();d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()})}
 }
 </script>
 </body>
