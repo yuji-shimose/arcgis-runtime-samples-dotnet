@@ -744,7 +744,9 @@ $('here').onclick=()=>{
     ()=>msg('現在地を取得できませんでした。このページでは使えないことがあります。地名で検索するか、「地図で選ぶ」を使ってください。'),{timeout:10000,maximumAge:60000});
 };
 
-map.on('click',e=>{if(picking){map.panTo(e.latlng);return}if(st.mode!=='place')return;$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
+map.on('click',e=>{if(picking){map.panTo(e.latlng);return}
+  // 日付から場所を探す：地図をタップすると、その地点で「場所から日付を探す」へ（カード表示中は閉じるだけ）
+  if(st.mode!=='place'){if($('spinfo').hidden)setPlace(e.latlng.lat,e.latlng.lng,'地図で選んだ地点');return}$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
   st.obs={lat:e.latlng.lat,lon:e.latlng.lng,h:+$('oh').value||0,name:''};save();setMode('place');calcObs()});
 $('oh').addEventListener('input',()=>{if(st.obs){st.obs.h=+$('oh').value||0;save();calcObs()}});
 {let i=0;$('spot').insertAdjacentHTML('beforeend',SPOTS.map(([g,l])=>`<optgroup label="${esc(g)}">`+l.map(([n,,,h])=>`<option value="${i++}">${esc(n)}（${h.toLocaleString('ja-JP')} m）</option>`).join('')+'</optgroup>').join(''))}
