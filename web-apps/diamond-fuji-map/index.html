@@ -310,6 +310,20 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .dlr .go.nx{border:2px solid var(--top)}
 .dlr em{font-style:normal;font-weight:700;color:var(--top)}
 .verdict+.vmore{margin-top:0}
+.favb{margin:-4px -6px -4px auto;width:44px;height:44px;min-width:0;padding:0;border:0;background:transparent;font-size:28px;line-height:1;color:var(--mute);border-radius:50%;font-weight:400}
+.favb[aria-pressed=true]{color:#e6a700}
+.favb:hover{background:var(--panel)}
+.favb[hidden]{display:none}
+.sech-res{flex-wrap:nowrap}
+.sech-res small{flex:1;min-width:0}
+dialog.favd{width:min(360px,calc(100vw - 32px));border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:16px}
+dialog.favd::backdrop{background:rgba(0,0,0,.45)}
+.favd h2{margin:0 0 12px;font-size:18px}
+.favd label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.favd input{width:100%;box-sizing:border-box}
+.favdb{justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;max-width:calc(100vw - 32px);width:max-content;background:#1a1c1e;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.toast:empty{display:none}
 </style>
 </head>
 <body>
@@ -334,6 +348,10 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 <h3>データの出典</h3>
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。地点の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
+<dialog id="favd" class="favd" aria-labelledby="favd-h"><form method="dialog" id="favf"><h2 id="favd-h">☆ お気に入りに登録</h2>
+<label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
+<div class="row favdb"><button type="button" id="fvno">やめる</button><button type="submit" id="fvadd" class="pri">登録</button></div></form></dialog>
+<div class="toast" id="fmsg" role="status"></div>
 <dialog id="psheet" class="sheet" aria-labelledby="ps-h"><div class="dh"><h2 id="ps-h">場所を選ぶ</h2><button type="button" id="psx" class="x" aria-label="閉じる">×</button></div>
 <form id="sf" class="row" role="search">
 <input type="search" id="place" placeholder="地名・住所・緯度,経度" aria-label="場所（地名・住所・緯度,経度）" autocomplete="off" enterkeyhint="search">
@@ -350,7 +368,7 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 <div class="spots" id="spots"></div>
 </dialog>
 <div class="app">
-<div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small></div>
+<div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small><button type="button" id="favb" class="favb" hidden aria-pressed="false" aria-label="お気に入りに登録" title="お気に入りに登録">☆</button></div>
 <div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="pickui" id="pickui" hidden><div class="cross" aria-hidden="true"></div><div class="pbar" role="group" aria-label="地図で選ぶ"><div class="pmsg"><span>地図を動かして <b>＋</b> を場所に合わせる</span><small id="pickd"></small></div><div class="row pbtn"><button type="button" id="pickno">やめる</button><button type="button" id="pickok" class="pri">この場所に決定</button></div></div></div><div class="spinfo" id="spinfo" hidden role="status"><div class="in"></div><button type="button" class="x" aria-label="閉じる">×</button></div><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
 <div class="sech sech-cond"><span class="n">1</span>検索条件</div>
@@ -379,11 +397,6 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 <div class="cond">
 <button type="button" id="placeb" class="placeb" aria-haspopup="dialog" aria-controls="psheet"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="pt"><small id="placek">地点</small><b id="placet">場所を選ぶ</b><small id="places">地名・現在地・地図・お気に入りから</small></span><span class="pc" id="placec">選ぶ ›</span></button>
 <select id="spot" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select>
-<div class="fav" id="fav" hidden>
-<div class="row" id="fvrow"><input id="fvn" placeholder="名前（例：自宅の屋上）" aria-label="お気に入りの名前" maxlength="40" enterkeyhint="done"><button type="button" id="fvadd">☆ お気に入りに登録</button></div>
-<div class="row" id="fvon" hidden><span>★ お気に入りに登録済み</span><button type="button" id="fvdel">外す</button></div>
-</div>
-<div class="fmsg" id="fmsg" role="status"></div>
 <label class="f" hidden>期間<select id="per"></select></label>
 <label class="f" hidden>目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
@@ -655,7 +668,7 @@ function resDesc(){
 function setMode(m){
   if(m!=='date'&&m!=='place')m='date';
   st.mode=m;save();if(m==='date')stopPick();
-  drawSpots();
+  drawSpots();favUi();
   for(const k of['date','place']){const on=k===m,t=$('t-'+k);
     t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;$('p-'+k).hidden=!on}
   // 日付のときは見える場所の線、場所のときは選んだ地点から富士山への線
@@ -796,26 +809,31 @@ function renderFavs(){
   favUi();
 }
 function favUi(){
-  const o=st.obs;$('fav').hidden=!o;if(!o)return;
-  const fi=favIndex(o),key=o.lat+','+o.lon;
-  $('fvrow').hidden=fi>=0;$('fvon').hidden=fi<0;
-  if(key!==favKey){favKey=key;$('fvn').value=o.name&&!['現在地','指定した緯度・経度'].includes(o.name)?o.name:''}
+  const o=st.obs,fb=$('favb');fb.hidden=!o||st.mode!=='place';if(!o)return;
+  const fi=favIndex(o);
+  fb.textContent=fi>=0?'★':'☆';fb.setAttribute('aria-pressed',String(fi>=0));
+  fb.title=fb.ariaLabel=fi>=0?`お気に入り「${favs[fi].name}」（押すと解除）`:'お気に入りに登録';
   if(fi>=0)$('spot').value='f'+fi;
   $('favs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===fi)));
 }
 $('favs').onclick=e=>{const b=e.target.closest('button[data-f]');if(b)pickFav(+b.dataset.f)};
-const fmsg=t=>{$('fmsg').textContent=t;clearTimeout(fmsg.t);if(t)fmsg.t=setTimeout(()=>{$('fmsg').textContent=''},5000)};
+const fmsg=t=>{$('fmsg').textContent=t;clearTimeout(fmsg.t);if(t)fmsg.t=setTimeout(()=>{$('fmsg').textContent=''},3500)};
 function saveFavs(){st.favs=favs;lsSet();save();renderFavs()}
 function pickFav(i){const f=favs[i];if(!f)return;closeSheet();
   $('spot').value='f'+i;$('oh').value=f.h;st.obs={lat:f.lat,lon:f.lon,h:f.h,name:f.name};save();setMode('place');calcObs();
   map.flyToBounds(L.latLngBounds([[f.lat,f.lon],[FUJI.lat,FUJI.lon]]).pad(.25),{duration:.6,maxZoom:10})}
-$('fvadd').onclick=()=>{const o=st.obs;if(!o)return;
+const favd=$('favd');
+$('favb').onclick=()=>{const o=st.obs;if(!o)return;const i=favIndex(o);
+  if(i>=0){const n=favs[i].name;favs.splice(i,1);$('spot').value='';saveFavs();fmsg(`「${n}」をお気に入りから外しました`);return}
+  $('fvn').value=o.name&&!['現在地','指定した緯度・経度','地図で選んだ地点'].includes(o.name)?o.name:'';
+  favd.showModal();$('fvn').focus()};
+$('fvno').onclick=()=>favd.close();
+favd.addEventListener('click',e=>{if(e.target===favd)favd.close()});
+$('favf').addEventListener('submit',e=>{e.preventDefault();const o=st.obs;if(!o){favd.close();return}
   const name=$('fvn').value.trim()||'地点 '+(favs.length+1);
   favs.push({name,lat:+o.lat.toFixed(6),lon:+o.lon.toFixed(6),h:Math.round((+o.h||0)*10)/10});
-  o.name=name;delete o.si;saveFavs();calcObs();
-  fmsg(`「${name}」をお気に入りに登録しました。「場所を選ぶ」の ★ お気に入りから選べます。`+(lsOk()?'':'（このブラウザでは保存できないため、ページを閉じると消えます）'))};
-$('fvn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('fvadd').click()}});
-$('fvdel').onclick=()=>{const i=favIndex(st.obs);if(i<0)return;const n=favs[i].name;favs.splice(i,1);$('spot').value='';saveFavs();fmsg(`「${n}」をお気に入りから外しました。`)};
+  o.name=name;delete o.si;favd.close();saveFavs();calcObs();
+  fmsg(`★「${name}」を登録しました`+(lsOk()?'':'（このブラウザでは保存できないため、ページを閉じると消えます）'))});
 // 撮影地の印
 const spotLy=L.layerGroup().addTo(map);
 // 「日付から場所を探す」では、その日に見える撮影地・お気に入りだけを表示する
