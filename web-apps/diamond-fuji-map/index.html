@@ -298,7 +298,8 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .next b{font-size:26px}
 .next b small{font-size:16px;font-weight:700}
 .next.dim,.dl.dim{opacity:.6}
-.dlr .nm{display:grid;line-height:1.3}
+.dlr .nm{display:grid;line-height:1.3;flex:none;width:12.6em}
+.dlr .go .ar{margin-left:auto}
 .dlr .dd{font-weight:700;font-size:15px}
 .dlr .dd small{font-size:13px;font-weight:500;display:inline}
 .dlr .nm>small{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:2px}
@@ -311,7 +312,7 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .verdict{margin-top:4px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-top:6px solid;background:var(--bg);color:var(--ink)}
 .verdict.ok{border-top-color:#2f9e44}.verdict.mid{border-top-color:#f08c00}.verdict.no{border-top-color:#e03131}
 .verdict .vt{display:block;font-size:17px;line-height:1.35}
-.verdict .vacts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.verdict .vacts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .verdict .vacts .calb{flex-direction:column;justify-content:center;gap:2px;margin:0;min-height:48px;padding:4px 2px;font-size:12px;line-height:1.2;white-space:nowrap;border-radius:8px}
 .verdict .vp{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;line-height:1.5}
 .verdict .vp b{font-size:16px}.verdict .vp span{font-size:13px;color:var(--mute)}
@@ -424,6 +425,14 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvacts{display:flex;gap:8px;margin-top:10px}
 .pvacts .calb{flex:1;justify-content:center;margin:0;min-height:44px;font-size:13px;font-weight:700}
 .pvacts .calb[hidden]{display:none}
+.resfoot:empty{display:none}
+.verdict .vacts .rfb{flex-direction:column;gap:2px;margin:0;min-height:48px;padding:4px 2px;font-size:12px;font-weight:400;line-height:1.2;white-space:nowrap;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.verdict .vacts .rfb .st{font-size:20px;line-height:20px}
+.verdict .vacts .rfb svg{width:20px;height:20px}
+.vsec{display:block;width:100%;height:auto;margin:6px 0 4px;color:var(--mute);border-radius:6px}
+.vdx{margin:4px 0 6px}
+.vkv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:13px}
+.vkv dt{color:var(--mute)}.vkv dd{margin:0}
 </style>
 </head>
 <body>
@@ -745,6 +754,19 @@ for(const b of['sun','moon'])$('b-'+b).addEventListener('change',()=>{st.body=b;
 $('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();drawSpots();if(st.obs)calcObs()});
 
 // 観測地点
+// 見通しの断面図：観測地点（左）から富士山頂（右）まで。地球の丸みは地形を下げて表し、視線は直線にする
+function sightSvg(o,v){
+  if(!v)return '';
+  const W=320,H=120,N=160,d=Diamond.toSummit(o.lat,o.lon,o.h).dist,Re=6371000/(1-.13),pts=[];
+  for(let i=0;i<=N;i++){const f=i/N,x=d*f,z=Diamond.demAt(o.lat+(FUJI.lat-o.lat)*f,o.lon+(FUJI.lon-o.lon)*f);pts.push([x,(z??0)-x*(d-x)/(2*Re)])}
+  pts[N][1]=FUJI.h;const lo=Math.min(...pts.map(p=>p[1]),o.h)-80,hi=Math.max(FUJI.h,o.h,...pts.map(p=>p[1]))+250;
+  const X=x=>8+x/d*(W-16),Y=y=>H-14-(y-lo)/(hi-lo)*(H-26);
+  const ground=`M${X(0)} ${H-14}`+pts.map(([x,y])=>`L${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('')+`L${X(d)} ${H-14}Z`;
+  const a=v.at,ax=d-a.km*1000,ay=a.z-ax*(d-ax)/(2*Re),bad=!v.ok;
+  const mark=a.km>=11||bad?`<circle cx="${X(ax).toFixed(1)}" cy="${Y(ay).toFixed(1)}" r="4" fill="${bad?'#e03131':'#1a1c1e'}" stroke="#fff" stroke-width="1.5"/>`:'';
+  return `<svg class="vsec" viewBox="0 0 ${W} ${H}" role="img" aria-label="見通しの断面図"><rect width="${W}" height="${H-14}" fill="var(--sea)" opacity=".35"/><path d="${ground}" fill="#8a9a6b"/>
+<line x1="${X(0)}" y1="${Y(o.h)}" x2="${X(d)}" y2="${Y(FUJI.h)}" stroke="${bad?'#e03131':'#2f9e44'}" stroke-width="2" stroke-dasharray="5 3"/>${mark}
+<circle cx="${X(0)}" cy="${Y(o.h)}" r="4.5" fill="#1a1c1e" stroke="#fff" stroke-width="1.5"/><text x="${X(0)}" y="${H-2}" font-size="10" fill="currentColor">ここ</text><text x="${X(d)}" y="${H-2}" font-size="10" fill="currentColor" text-anchor="end">富士山 ${(d/1000).toFixed(0)} km</text></svg>`}
 function calcObs(){
   obsLy.clearLayers();const o=st.obs;favUi();resDesc();placeLabel();if(!o)return;
   const h=Math.max(0,+$('oh').value||0);o.h=h;
@@ -755,10 +777,10 @@ function calcObs(){
   // 見通し：一言＋「くわしく」
   let vk='',vt='',vd='';
   if(v){const a=v.at,where=`富士山から ${a.km.toFixed(1)} km の地点（標高 ${Math.round(a.z)} m）`;
-    if(!v.ok){vk='no';vt='手前の地形で山頂が隠れます';vd=`${where}が、山頂への視線より約 ${Math.round(-v.margin)} m 高くなっています。地図の赤い点の場所です。`;
+    if(!v.ok){vk='no';vt='手前の地形で山頂が隠れます';vd=`●の山（${where}）が、山頂への視線より約 ${Math.round(-v.margin).toLocaleString('ja-JP')} m 高く、山頂を隠します。地図の赤い点の場所です。`;
       L.circleMarker([a.lat,a.lon],{pane:'top',radius:7,className:'blk',weight:3,fillOpacity:1}).bindTooltip(`ここで隠れる：標高 ${Math.round(a.z)} m`,{direction:'top',className:'tm'}).addTo(obsLy)}
     else{const tight=v.ang<0.15;vk=tight?'mid':'ok';vt=tight?'山頂がぎりぎり見えます':'山頂まで見通せます';
-      vd=(a.km<11?'手前に山頂をさえぎる地形はありません。':`いちばん視線に近い地形は${where}で、視線より約 ${Math.round(v.margin)} m 低い位置です（見上げる角度で ${v.ang.toFixed(2)}° の余裕）。`)+(tight?'標高データの誤差や木・建物で見えないことがあります。':'')}}
+      vd=(a.km<11?'手前に山頂をさえぎる地形はありません。':`いちばん視線に近い山（●）でも、視線より約 ${Math.round(v.margin).toLocaleString('ja-JP')} m 下です。`)+(tight?'標高データの誤差や木・建物で見えないことがあります。':'')}}
   hiddenObs=v&&!v.ok;
   const per=$('per').value||'next',now=new Date(),y0=now.getFullYear();
   const t0=Diamond.jst0(y0,now.getMonth()+1,now.getDate());
@@ -778,8 +800,9 @@ function calcObs(){
   else if(gs.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
+  $('resfoot').append($('favb'),$('shareb')); // 書き換えで消えないよう、いったん下に戻す
   $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}
-<details class="vmore"><summary>くわしく</summary><p>${vd}</p><p>緯度・経度：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°（${dir}）・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details></div>`;
+<details class="vmore"><summary>見通しの断面図とくわしい数値</summary>${sightSvg(o,v)}<p class="vdx">${vd}</p><dl class="vkv"><dt>富士山まで</dt><dd>${(s.dist/1000).toFixed(1)} km</dd><dt>方角</dt><dd>${dir}（${s.az.toFixed(1)}°）</dd><dt>山頂を見上げる角度</dt><dd>${s.el.toFixed(2)}°</dd><dt>緯度・経度</dt><dd>${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</dd></dl></details></div>`;
   const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
   const until=n=>n===0?'今日':n===1?'明日':'あと '+n+' 日';
@@ -788,6 +811,7 @@ function calcObs(){
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
     return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。見え方を見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul>'
   :'';
+  $('geo').querySelector('.vacts')?.prepend($('favb'),$('shareb'));
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
@@ -947,7 +971,7 @@ function favUi(){
   shareUi();
   const o=st.obs,fb=$('favb');fb.hidden=!o||st.mode!=='place';if(!o)return;
   const fi=favIndex(o);
-  fb.querySelector('.st').textContent=fi>=0?'★':'☆';fb.querySelector('.lb').textContent=fi>=0?'お気に入り登録済み':'お気に入りに登録';fb.setAttribute('aria-pressed',String(fi>=0));
+  fb.querySelector('.st').textContent=fi>=0?'★':'☆';fb.querySelector('.lb').textContent=fi>=0?'登録済み':'お気に入り';fb.setAttribute('aria-pressed',String(fi>=0));
   fb.title=fb.ariaLabel=fi>=0?`お気に入り「${favs[fi].name}」（押すと解除）`:'お気に入りに登録';
   if(fi>=0)$('spot').value='f'+fi;
   $('favs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===fi)));
@@ -1376,6 +1400,8 @@ $('shareb').onclick=async()=>{
   try{await navigator.clipboard.writeText(url);fmsg('リンクをコピーしました。LINE やメールに貼り付けて送れます')}catch(e){prompt('このリンクをコピーしてください',url)}
 };
 function shareUi(){$('shareb').hidden=st.mode==='place'&&!st.obs;
+  if(st.mode==='date'&&$('shareb').parentElement!==$('resfoot'))$('resfoot').append($('favb'),$('shareb'));
+  const va=st.mode==='place'&&$('geo').querySelector('.vacts');if(va&&$('shareb').parentElement!==va)va.prepend($('favb'),$('shareb'));
   // 共有・お気に入りは、今のモードの結果のいちばん下に置く
   const out=document.querySelector(`#p-${st.mode} .out`),f=$('resfoot');if(out&&f.parentElement!==out)out.append(f)}
 // 共有リンクで開いたとき：URL の内容を表示に反映して、アドレスバーはもとに戻す
