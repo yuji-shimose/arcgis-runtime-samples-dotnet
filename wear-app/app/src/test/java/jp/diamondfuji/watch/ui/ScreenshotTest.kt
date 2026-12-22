@@ -55,5 +55,6 @@ class ScreenshotTest {
     @Test fun favEdit() { shot("fav_edit") { FavEdit(Fake(null)) } }
     @Test fun pick() { FujiCalcTest.loadDem(); shot("pick") { PickScreen(Fake(result(SPOT_GROUPS[0].spots[0]))) {} } }
     @Test fun map() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("map") { MapScreen(m) } }
+    @Test fun guide() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("guide") { GuideScreen(m, heading = 200f) } }
     @Test fun mapFar() { val m = Fake(result(SPOT_GROUPS.last().spots[0])); shot("map_far") { MapScreen(m) } }
 }
