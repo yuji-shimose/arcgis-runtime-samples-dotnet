@@ -558,8 +558,9 @@ function legend(){
   ].map(([k,t])=>`<div><span class="lgk">${k}</span><span>${t}</span></div>`).join('');
   $('flt-w').style.display=st.body==='moon'?'flex':'none';
 }
+let linesBusy=false;
 function drawLines(done){
-  const id=++job;$('busy').style.display='inline';
+  const id=++job;$('busy').style.display='inline';linesBusy=true;if(st.mode==='date')$('sum').innerHTML='';
   setTimeout(()=>{
     if(id!==job)return;
     const {y,m,d}=parseDate();if(!y)return;
@@ -597,7 +598,7 @@ function drawLines(done){
     }
     const wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
     $('sum').innerHTML=`${m}月${d}日（${wd}）の${x.name}：<br>`+(parts.join('<br>')||'この日は線がありません')+'<br>線上の時刻は場所によって変わります。線にカーソルを合わせると確認できます。';
-    $('busy').style.display='none';
+    $('busy').style.display='none';linesBusy=false;
     drawSpots();
     done&&done();
   },20);
@@ -887,7 +888,8 @@ function drawSpots(){
   const seen=[];
   PRE.forEach(([n,la,lo,h],i)=>put(spotLy,n,la,lo,h,'sp',esc(n),()=>pick(i)));
   favs.forEach((f,i)=>put(favLy,f.name,f.lat,f.lon,f.h,'fvm','★ '+esc(f.name),()=>pickFav(i)));
-  if(date&&y)dayList(seen,y,m,d);
+  // 計算中は一覧を出さない（終わったら drawLines から描き直す）
+  if(date&&y){if(linesBusy)$('sum').innerHTML='';else dayList(seen,y,m,d)}
 }
 // その日に見える場所の一覧（「日付から場所を探す」の地図の下）
 let daySeen=[];
@@ -896,7 +898,7 @@ function dayList(seen,y,m,d){
   daySeen=seen.sort((a,b)=>a.r.t-b.r.t);
   $('sum').innerHTML=`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・時刻順）`:''}</h3>`+(daySeen.length?
     `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${s.r.rise?x.c[0]:x.c[1]}">${s.r.rise?x.rise:x.set}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
-    :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。前後の日も見てみてください。</p>`);
+    :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。</p>`);
 }
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const s=daySeen[+b.dataset.i];if(!s)return;
   map.setView([s.lat,s.lon],Math.max(map.getZoom(),10));showInfo(spotPop(s.name,s.lat,s.lon,s.r));
