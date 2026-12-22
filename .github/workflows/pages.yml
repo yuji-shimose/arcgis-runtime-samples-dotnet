@@ -14,24 +14,49 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: web-apps
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: web-apps
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
+    steps:
+      # アップロード直後は、成果物の一覧にまだ出てこないことがある（"No artifacts named github-pages"）。
+      # 一覧に出るまで最大 2 分待ってから公開する。
+      - name: Wait for the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" -q '.total_count' || echo 0)
+            if [ "$n" -ge 1 ]; then echo "artifact found"; sleep 5; exit 0; fi
+            echo "waiting for artifact ($i)"; sleep 5
+          done
+          echo "artifact not listed yet; trying anyway"
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # それでも失敗したら、少し待ってもう一度だけ公開する
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
