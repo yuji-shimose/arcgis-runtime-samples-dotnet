@@ -419,6 +419,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .resfoot .rfb svg{width:18px;height:18px}
 .resfoot .rfb .st{font-size:20px;line-height:1;font-weight:400;color:var(--mute)}
 .resfoot .rfb[aria-pressed=true] .st{color:#e6a700}
+.spop .pd{font-size:15px;margin-right:4px}
+.spop>.pri{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -780,7 +782,7 @@ function calcObs(){
   $('res').innerHTML=gs.length?(hiddenObs?'<h3 class="dlh">参考：地形がなければ見られる日</h3>':'')+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map((b,i)=>{const nx=i===0&&!hiddenObs&&per==='next';
     const k=b.rise?x.rise:x.set,col=b.rise?x.c[0]:x.c[1],ad=Math.abs(b.diff);
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
-    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><b>${hm(b.t)}</b><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
+    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。くわしく見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
   :'';
   if($('pvnext'))$('pvnext').onclick=()=>pvOpen(o.name||'選んだ地点',o.lat,o.lon,o.h,gs[0]);
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
@@ -812,9 +814,13 @@ for(const k of['date','place'])$('t-'+k).addEventListener('click',()=>setMode(k)
 $('t-date').parentElement.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const n=st.mode==='date'?'place':'date';setMode(n);$('t-'+n).focus();e.preventDefault()});
-$('res').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;
-  setDate(b.dataset.d);setMode('date');drawLines();
-  if(st.obs)map.flyTo([st.obs.lat,st.obs.lon],Math.max(map.getZoom(),9),{duration:.6});
+// 一覧の日付を押したら：地図の上にその日のカードを出す（「日付から場所を探す」へは、カードのボタンで移る）
+$('res').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b||!st.obs)return;
+  const r=rows[+b.dataset.i];if(!r)return;const o=st.obs,el=spotPop(o.name||'選んだ地点',o.lat,o.lon,r);
+  const go=document.createElement('button');go.type='button';go.className='pri';go.textContent='この日に見える場所をすべて見る';
+  go.onclick=()=>{hideInfo();setDate(b.dataset.d);setMode('date');drawLines();map.flyTo([o.lat,o.lon],Math.max(map.getZoom(),9),{duration:.6})};
+  el.append(go);showInfo(el);
+  map.setView([o.lat,o.lon],Math.max(map.getZoom(),9),{animate:false});
   if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 
 // 期間の選択肢
@@ -1045,10 +1051,11 @@ const dirUrl=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${la
 function dirLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=dirUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順';a.setAttribute('aria-label','ここへの道順をGoogleマップで見る（新しいタブ）');return a}
 const gmUrl=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 function gmLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=gmUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ';a.setAttribute('aria-label','Googleマップで見る（新しいタブ）');return a}
+const pDate=t=>{const d=new Date(t+9*3600000);return `${d.getUTCMonth()+1}月${d.getUTCDate()}日（${WD[d.getUTCDay()]}）`};
 function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
-  d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2"><span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
+  d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2">${st.mode==='place'?`<b class="pd">${pDate(r.t)}</b> `:''}<span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
   const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,cb,gmLink(lat,lon),dirLink(lat,lon));d.append(acts);
   addrOf(lat,lon).then(a=>{d.querySelector('.ad').textContent=a||(a===''?'住所が見つかりません（海や湖の上など）':'住所を取得できませんでした')});
   return d;
