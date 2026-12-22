@@ -49,7 +49,7 @@ class ScreenshotTest {
 
     @Test fun home() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("home") { Home(m) {} } }
     @Test fun homeBlocked() { val m = Fake(result(Spot("現在地", 35.9, 138.2, 1290.6))); shot("home_blocked") { Home(m) {} } }
-    @Test fun list() { val m = Fake(result(SPOT_GROUPS[5].spots[0])); shot("list") { EventList(m) } }
+    @Test fun list() { val m = Fake(result(SPOT_GROUPS.first { it.name.startsWith("東京の展望台") }.spots[0])); shot("list") { EventList(m) } }
     @Test fun spots() { shot("spots") { Spots(Fake(null)) {} } }
     @Test fun favAdd() { shot("fav_add") { FavAdd(Fake(null), {}) {} } }
     @Test fun favEdit() { shot("fav_edit") { FavEdit(Fake(null)) } }
