@@ -326,9 +326,23 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 .toast:empty{display:none}
 .dlh+.dl,.dlh+.nearloc{margin-bottom:14px}
 .nearloc{width:100%;min-height:48px;font-weight:700;margin-bottom:14px}
-.dl .nm small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dl .nm>small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .dl .nearb{border:2px solid #2f9e44}
 .spop .pri{margin-top:8px;min-height:40px}
+.favb svg{width:22px;height:22px}
+.sech-res .shb{margin-left:auto;display:grid;place-items:center}
+.sech-res .shb~.favb{margin-left:0}
+.dlr li{display:flex;gap:6px;align-items:stretch}
+.dlr li .go{flex:1;min-width:0}
+.dlr .dd{white-space:nowrap}
+.dlr .go{padding:6px 8px;gap:8px}
+.dlr .cal{flex:none;width:44px;min-width:0;padding:0;display:grid;place-items:center;color:var(--mute)}
+.dlr .cal svg,.calb svg{width:22px;height:22px}
+.calb{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;font-size:14px}
+.calt{margin:0 0 12px;font-size:14px;line-height:1.5}
+.calg{display:grid;gap:8px}
+.calbtn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;font-size:15px;text-decoration:none;font-weight:700}
+a.calbtn.pri{background:var(--top);color:#fff}
 </style>
 </head>
 <body>
@@ -353,6 +367,9 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 <h3>データの出典</h3>
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。地点の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
+<dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
+<div class="calg"><a id="calg" class="calbtn pri" target="_blank" rel="noopener">Google カレンダーに登録</a><button type="button" id="cali" class="calbtn">その他のカレンダー（.ics ファイル）</button></div>
+<div class="row favdb"><button type="button" id="calx">やめる</button></div></dialog>
 <dialog id="favd" class="favd" aria-labelledby="favd-h"><form method="dialog" id="favf"><h2 id="favd-h">☆ お気に入りに登録</h2>
 <label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
 <div class="row favdb"><button type="button" id="fvno">やめる</button><button type="submit" id="fvadd" class="pri">登録</button></div></form></dialog>
@@ -373,7 +390,7 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 <div class="spots" id="spots"></div>
 </dialog>
 <div class="app">
-<div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small><button type="button" id="favb" class="favb" hidden aria-pressed="false" aria-label="お気に入りに登録" title="お気に入りに登録">☆</button></div>
+<div class="sech sech-res" id="reshead"><span class="n">2</span>検索結果<small id="resdesc"></small><button type="button" id="shareb" class="favb shb" aria-label="共有" title="共有（リンクを送る）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button><button type="button" id="favb" class="favb" hidden aria-pressed="false" aria-label="お気に入りに登録" title="お気に入りに登録">☆</button></div>
 <div id="map" role="application" aria-label="ダイヤモンド富士・パール富士の地図"><div class="pickui" id="pickui" hidden><div class="cross" aria-hidden="true"></div><div class="pbar" role="group" aria-label="地図で選ぶ"><div class="pmsg"><span>地図を動かして <b>＋</b> を場所に合わせる</span><small id="pickd"></small></div><div class="row pbtn"><button type="button" id="pickno">やめる</button><button type="button" id="pickok" class="pri">この場所に決定</button></div></div></div><div class="spinfo" id="spinfo" hidden role="status"><div class="in"></div><button type="button" class="x" aria-label="閉じる">×</button></div><div class="hint" id="hint">地図をクリックして観測地点を選ぶ</div></div>
 <aside>
 <div class="sech sech-cond"><span class="n">1</span>検索条件</div>
@@ -661,7 +678,7 @@ function calcObs(){
   $('res').innerHTML=gs.length?(hiddenObs?'<h3 class="dlh">参考：地形がなければ見られる日</h3>':'')+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map((b,i)=>{const nx=i===0&&!hiddenObs&&per==='next';
     const k=b.rise?x.rise:x.set,col=b.rise?x.c[0]:x.c[1],ad=Math.abs(b.diff);
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
-    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul>'
+    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
   :'';
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
@@ -675,7 +692,7 @@ function resDesc(){
 function setMode(m){
   if(m!=='date'&&m!=='place')m='date';
   st.mode=m;save();if(m==='date')stopPick();
-  drawSpots();favUi();
+  drawSpots();favUi();shareUi();
   for(const k of['date','place']){const on=k===m,t=$('t-'+k);
     t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;$('p-'+k).hidden=!on}
   // 日付のときは見える場所の線、場所のときは選んだ地点から富士山への線
@@ -818,6 +835,7 @@ function renderFavs(){
   favUi();
 }
 function favUi(){
+  shareUi();
   const o=st.obs,fb=$('favb');fb.hidden=!o||st.mode!=='place';if(!o)return;
   const fi=favIndex(o);
   fb.textContent=fi>=0?'★':'☆';fb.setAttribute('aria-pressed',String(fi>=0));
@@ -872,6 +890,7 @@ function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
   d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2"><span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
+  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダーに登録';cb.onclick=()=>calOpen(name,lat,lon,r);d.append(cb);
   addrOf(lat,lon).then(a=>{d.querySelector('.ad').textContent=a||(a===''?'住所が見つかりません（海や湖の上など）':'住所を取得できませんでした')});
   return d;
 }
@@ -966,13 +985,68 @@ get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=
   .bindTooltip(esc(f.properties.name==='新宿区'?'東京（都庁）':f.properties.name),{permanent:true,direction:'right',offset:[4,0],className:'lbl'})}).addTo(map)).catch(()=>{});
 
 function start(d){
-  st={...st,...(d||{})};
+  st={...st,...(d||{})};fromUrl();
   $('date').value=st.date;$('lh').value='g';st.lh='g';$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
   legend();setBase(st.bm||'pale');$('per').value='next';st.per='next';
   favs=lsGet();if(!favs.length&&Array.isArray(st.favs))favs=st.favs;st.favs=favs;renderFavs();
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
   setMode(st.mode||(st.obs?'place':'date'));placeLabel();
   drawLines();
+}
+
+// カレンダーに登録（Google カレンダー／.ics ファイル）
+const pad=n=>String(n).padStart(2,'0');
+const utc=t=>{const d=new Date(t);return `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`};
+function shareUrl(o){const u=new URL(location.origin+location.pathname),q=u.searchParams;
+  q.set('b',st.body);
+  if(o.place){q.set('m','place');q.set('p',o.lat.toFixed(5)+','+o.lon.toFixed(5));q.set('h',String(Math.round((+o.h||0)*10)/10));if(o.name)q.set('n',o.name);if(o.date)q.set('d',o.date)}
+  else{q.set('m','date');q.set('d',o.date)}
+  return u.toString()}
+let calEv=null;
+function calOpen(name,lat,lon,r){
+  const x=TX[st.body],word=r.rise?x.rise:x.set,dt=new Date(r.t+9*3600000),date=`${dt.getUTCFullYear()}-${pad(dt.getUTCMonth()+1)}-${pad(dt.getUTCDate())}`;
+  // 高さ：選んだ地点 → 有名な地点・お気に入り（展望台などの高さ）→ 地面＋目の高さ
+  const same=(a,b)=>Math.abs(a-lat)<1e-6&&Math.abs(b-lon)<1e-6,sp=PRE.find(([,a,b])=>same(a,b)),fv=favs.find(f=>same(f.lat,f.lon));
+  const h=st.mode==='place'&&st.obs&&same(st.obs.lat,st.obs.lon)?st.obs.h:sp?sp[3]:fv?fv.h:(Diamond.demAt(lat,lon)??0)+Diamond.EYE;
+  const title=`${x.name}（${name}）`,link=shareUrl({place:true,lat,lon,h,name,date});
+  const desc=`${word} ${hm(r.t)}ごろ、${st.body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n場所：${lat.toFixed(5)}, ${lon.toFixed(5)}\n${link}`;
+  calEv={title,desc,loc:`${lat.toFixed(5)},${lon.toFixed(5)}`,t0:r.t-30*60000,t1:r.t+15*60000,lat,lon,date};
+  $('calt').textContent=`${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${hm(r.t)}　${title}`;
+  $('calg').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+utc(calEv.t0)+'/'+utc(calEv.t1)+'&details='+encodeURIComponent(desc)+'&location='+encodeURIComponent(calEv.loc);
+  $('cald').showModal();
+}
+$('calx').onclick=()=>$('cald').close();
+$('cald').addEventListener('click',e=>{if(e.target===$('cald'))$('cald').close()});
+$('calg').addEventListener('click',()=>setTimeout(()=>$('cald').close(),100));
+$('cali').onclick=()=>{const e=calEv;if(!e)return;
+  const esc2=v=>v.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//diamond-fuji-map//JA','BEGIN:VEVENT',`UID:${e.t0}-${e.lat.toFixed(4)}-${e.lon.toFixed(4)}@diamond-fuji-map`,`DTSTAMP:${utc(Date.now())}`,
+    `DTSTART:${utc(e.t0)}`,`DTEND:${utc(e.t1)}`,`SUMMARY:${esc2(e.title)}`,`DESCRIPTION:${esc2(e.desc)}`,`LOCATION:${esc2(e.loc)}`,`GEO:${e.lat.toFixed(5)};${e.lon.toFixed(5)}`,
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc2(e.title)}`,'TRIGGER:-P1D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`diamond-fuji-${e.date}.ics`;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('cald').close()};
+$('res').addEventListener('click',e=>{const b=e.target.closest('button.cal');if(!b||!st.obs)return;const r=rows[+b.dataset.c];if(r)calOpen(st.obs.name||'選んだ地点',st.obs.lat,st.obs.lon,r)});
+// 共有リンク：今の表示（日付、または地点）をそのまま開けるURL
+$('shareb').onclick=async()=>{
+  const x=TX[st.body],place=st.mode==='place'&&st.obs;
+  let url,text;
+  if(place){const o=st.obs;url=shareUrl({place:true,lat:o.lat,lon:o.lon,h:o.h,name:o.name});text=`${o.name||'この場所'}から見る${x.name}`}
+  else{const {y,m,d}=parseDate();if(!y)return;url=shareUrl({date:$('date').value});text=`${m}月${d}日（${WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}）に${x.name}が見える場所`}
+  if(navigator.share){try{await navigator.share({title:x.name+'マップ',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);fmsg('リンクをコピーしました。LINE やメールに貼り付けて送れます')}catch(e){prompt('このリンクをコピーしてください',url)}
+};
+function shareUi(){$('shareb').hidden=st.mode==='place'&&!st.obs}
+// 共有リンクで開いたとき：URL の内容を表示に反映して、アドレスバーはもとに戻す
+function fromUrl(){
+  const q=new URLSearchParams(location.search);if(!q.has('m'))return;
+  if(q.get('b')==='moon'||q.get('b')==='sun')st.body=q.get('b');
+  const d=q.get('d');if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d))st.date=d;
+  const pp=(q.get('p')||'').split(',').map(Number);
+  if(q.get('m')==='place'&&pp.length===2&&pp.every(isFinite)&&Math.abs(pp[0]-35.4)<3&&Math.abs(pp[1]-139)<4){
+    const h=isFinite(+q.get('h'))&&q.get('h')!==null?+q.get('h'):(Diamond.demAt(pp[0],pp[1])??0)+Diamond.EYE;
+    st.obs={lat:pp[0],lon:pp[1],h,name:(q.get('n')||'共有された地点').slice(0,40)};st.mode='place'}
+  else st.mode='date';
+  history.replaceState(null,'',location.pathname);
 }
 // 標高データ（PNGの赤＝上位8ビット、緑＝下位8ビットに標高 m を入れてある）
 async function loadDem(){
