@@ -440,7 +440,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .daysum .vw{margin-top:2px;font-size:14px;color:var(--ink)}
 .daysum .vacts{display:flex;gap:6px;margin-top:8px}
 .daysum .vacts:empty{display:none}
-.daysum .vacts>*{flex:1;flex-direction:row!important;gap:6px!important;min-height:40px!important;font-size:13px!important}
+.daysum .vacts>*{flex:1;min-width:0;flex-direction:column!important;gap:2px!important;min-height:48px!important;font-size:12px!important;white-space:nowrap}
+.daysum .vacts svg{width:20px;height:20px}
 .pvlens table{width:100%;border-collapse:collapse;font-size:14px}
 .pvlens th,.pvlens td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
 .pvlens tbody th{text-align:left;font-weight:400;color:var(--mute)}
@@ -477,6 +478,9 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .wxb small{font-size:11px;color:var(--mute)}
 .wxr+.wxr{margin-top:6px}
 .wxh .wxb.now small{color:var(--ink);font-weight:700}
+.pvph{margin:6px 0 0;font-size:13px}.pvph:empty{display:none}
+.rf{margin:8px 0 0;font-size:14px}.rf .rfok{color:#2f9e44}.rf .rfng{color:#c92a2a}
+.wxb small.calm{color:#2f9e44;font-weight:700}
 </style>
 </head>
 <body>
@@ -513,6 +517,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvwrap"><svg id="pvsvg" viewBox="0 0 340 210" role="img" aria-label="富士山と太陽の見え方"></svg><div class="pvzoom" role="group" aria-label="拡大"><button type="button" data-z="1.2" aria-pressed="true">寄る</button><button type="button" data-z="5" aria-pressed="false">広く</button></div></div>
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
+<p class="pvph" id="pvph"></p>
 <div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">ほかの場所</button></div>
 <h3 class="pvh">当日の時間割</h3><ol class="pvplan" id="pvplan"></ol>
 <h3 class="pvh">雲の予報</h3><div class="pvwx" id="pvwx"></div>
@@ -1136,12 +1141,26 @@ const dirUrl=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${la
 function dirLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=dirUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順';a.setAttribute('aria-label','ここへの道順をGoogleマップで見る（新しいタブ）');return a}
 const gmUrl=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 function gmLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=gmUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ';a.setAttribute('aria-label','Googleマップで見る（新しいタブ）');return a}
+// 逆さ富士：富士山の方角の手前（4 km 以内）に湖がある地点か（湖はおおまかな円の集まり）
+const LAKES=[['河口湖',[[35.5170,138.7350,1.0],[35.5100,138.7560,0.9],[35.5205,138.7150,0.8],[35.5040,138.7700,0.5]]],['山中湖',[[35.4150,138.8700,1.4],[35.4260,138.8920,1.1],[35.4060,138.8530,0.7]]],
+  ['西湖',[[35.4990,138.6870,0.9],[35.5010,138.6680,0.6]]],['精進湖',[[35.4720,138.6120,0.45]]],['本栖湖',[[35.4640,138.5860,1.1]]],['田貫湖',[[35.3420,138.5640,0.35]]],['芦ノ湖',[[35.2050,139.0050,0.9],[35.2300,139.0000,0.9],[35.2500,139.0080,0.6]]],['四尾連湖',[[35.5250,138.5280,0.2]]]];
+function lakeOf(lat,lon){
+  for(let k=0.05;k<=4;k+=0.05){const f=k*1000/Diamond.toSummit(lat,lon,0).dist;if(f>=1)break;
+    const la=lat+(FUJI.lat-lat)*f,lo=lon+(FUJI.lon-lon)*f;
+    for(const [n,cs] of LAKES)for(const [a,b,r] of cs)if(map.distance([la,lo],[a,b])<r*1000)return n}
+  return null}
+// 作例を探す：地点名＋ダイヤモンド（パール）富士で画像検索
+const GENERIC=/^(地図で選んだ地点|選んだ地点|近くの見える地点|現在地)$/;
+function photoUrl(name,body){const n=String(name||'').replace(/^★\s*/,'').replace(/（.*?）|\(.*?\)/g,'').trim();if(!n||GENERIC.test(n))return null;
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(n+' '+TX[body||st.body].name)}`}
+function photoLink(name,body){const u=photoUrl(name,body);if(!u)return null;const a=document.createElement('a');a.className='calb gmb';a.href=u;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','作例の写真を探す（新しいタブ）');
+  a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg>作例';return a}
 const pDate=t=>{const d=new Date(t+9*3600000);return `${d.getUTCMonth()+1}月${d.getUTCDate()}日（${WD[d.getUTCDay()]}）`};
 function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
   d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2">${st.mode==='place'?`<b class="pd">${pDate(r.t)}</b> `:''}<span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
-  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,gmLink(lat,lon),dirLink(lat,lon)); /* カレンダー登録は見え方の画面から */d.append(acts);
+  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(...[pb,photoLink(name),gmLink(lat,lon),dirLink(lat,lon)].filter(Boolean));acts.style.gridTemplateColumns=`repeat(${acts.children.length},1fr)`; /* カレンダー登録は見え方の画面から */d.append(acts);
   // 「日付から場所を探す」では、この場所から見える日の一覧へ移れるようにする
   if(st.mode==='date'){const pb2=document.createElement('button');pb2.type='button';pb2.className='pri';pb2.textContent='この場所から見える日を表示';
     pb2.onclick=()=>{hideInfo();const si=PRE.findIndex(([,a,b])=>Math.abs(a-lat)<1e-6&&Math.abs(b-lon)<1e-6),fi=favs.findIndex(f=>Math.abs(f.lat-lat)<1e-6&&Math.abs(f.lon-lon)<1e-6);
@@ -1178,13 +1197,13 @@ const wxCache=new Map(),wxKey=(la,lo)=>la.toFixed(2)+','+lo.toFixed(2);
 async function wxGet(pts){
   const need=[...new Set(pts.map(([a,b])=>wxKey(a,b)))].filter(k=>{const c=wxCache.get(k);return !c||Date.now()-c.at>30*60000});
   for(let i=0;i<need.length;i+=50){const part=need.slice(i,i+50);
-    try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+part.map(k=>k.split(',')[0]).join(',')+'&longitude='+part.map(k=>k.split(',')[1]).join(',')+'&hourly=cloud_cover,precipitation_probability&timezone=Asia%2FTokyo&forecast_days=16');
+    try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+part.map(k=>k.split(',')[0]).join(',')+'&longitude='+part.map(k=>k.split(',')[1]).join(',')+'&hourly=cloud_cover,precipitation_probability,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16');
       if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
-      j.forEach((x,n)=>{const h=x.hourly;wxCache.set(part[n],{at:Date.now(),t0:Date.parse(h.time[0]+':00+09:00'),cc:h.cloud_cover,pp:h.precipitation_probability})});
+      j.forEach((x,n)=>{const h=x.hourly;wxCache.set(part[n],{at:Date.now(),t0:Date.parse(h.time[0]+':00+09:00'),cc:h.cloud_cover,pp:h.precipitation_probability,ws:h.wind_speed_10m})});
     }catch(e){part.forEach(k=>wxCache.set(k,{at:Date.now()-25*60000}))}}
 }
 function wxAt(la,lo,t){const w=wxCache.get(wxKey(la,lo));if(!w||!w.cc)return null;const i=Math.round((t-w.t0)/3600000);
-  return i>=0&&i<w.cc.length&&w.cc[i]!=null?{cc:w.cc[i],pp:w.pp?.[i]??0}:null}
+  return i>=0&&i<w.cc.length&&w.cc[i]!=null?{cc:w.cc[i],pp:w.pp?.[i]??0,ws:w.ws?.[i]??null}:null}
 const wxIn=t=>t>Date.now()-3600000&&t<Date.now()+15.5*864e5;
 // items: [{el,lat,lon,t}]（el は行の .nm）
 async function wxRows(items,noteIn){
@@ -1236,7 +1255,7 @@ function dayList(seen,y,m,d){
   const when=[am.length?`${x.rise} ${span(am)}`:'',pm.length?`${x.set} ${span(pm)}`:''].filter(Boolean).join('・');
   const n=daySeen.length,title=n?`${n}か所で${x.name}が見られます`:dayEv.length?`有名な地点・お気に入りでは見られません`:`この日は${x.name}が見られません`;
   const sub=n?when:dayEv.length?'地図の線の上なら見られます。':'太陽（月）が富士山頂に重なる場所がありません。';
-  parkBtns(),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb">近くで見られる日</button></div></div>`
+  parkBtns(),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2"/></svg>近くで見られる日</button></div></div>`
     +(n||nearRow?`<h3 class="dlh">見える場所（${mePos?'近い順':'時刻順'}）</h3><ul class="dl">${nearRow}${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`:'');
   shareUi();
   const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
@@ -1493,6 +1512,7 @@ function pvDays(){
   else $('pvn').textContent=`${sec.slice(0,5)} ごろ・${pvOffTxt(d.off,nm)==='ほぼ山頂'?'山頂に重なる':pvOffTxt(d.off,nm)+'ずれる'}・${dist.toFixed(0)} km 先`;
   $('pvdn').hidden=body==='sun';$('pvdn').textContent=body==='sun'?'':'月は1日で大きく動くので、前後の日はほとんど外れます。';
   pvPlan(d.t);pvWx(d.t);
+  const pu=photoUrl(pv.name,body);$('pvph').innerHTML=pu?`<a href="${pu}" target="_blank" rel="noopener">この地点の作例の写真を探す ↗</a>`:'';
 }
 // 当日の時間割：太陽の高さで、空が明るくなる・ブルーアワー・日の出（日の入り）・マジックアワーの時刻を出す
 function sunCross(o,t,alt,up){
@@ -1509,7 +1529,8 @@ function pvPlan(t){
 // 雲の予報：見る場所と富士山の雲の量（1時間ごと、前後数時間）
 function pvWx(t){
   const el=$('pvwx'),{o}=pv;
-  if(!wxIn(t)){el.innerHTML='<p class="pvn">16日先までの日に、雲の量の予報を表示します。</p>';return}
+  const lk=lakeOf(o.lat,o.lon);
+  if(!wxIn(t)){el.innerHTML='<p class="pvn">16日先までの日に、雲の量の予報を表示します。</p>'+(lk?`<p class="rf">${lk}に映る逆さ富士も狙える地点です。16日以内なら風の予報から映りやすさを出します。</p>`:'');return}
   el.innerHTML='<p class="pvn">予報を読み込んでいます…</p>';
   const h0=Math.floor((t-3*3600000)/3600000)*3600000,hs=Array.from({length:6},(_,i)=>h0+i*3600000);
   wxGet([[o.lat,o.lon],[FUJI.lat,FUJI.lon]]).then(()=>{
@@ -1520,7 +1541,12 @@ function pvWx(t){
     const ok=hs.some(h=>wxAt(o.lat,o.lon,h));
     if(!ok){el.innerHTML='<p class="pvn">予報を取得できませんでした（電波のない所では表示されません）。</p>';return}
     const evh=Math.floor((t-h0)/3600000);
-    el.innerHTML=row(o.lat,o.lon,'見る場所')+row(FUJI.lat,FUJI.lon,'富士山')+`<div class="wxr wxh"><span class="wxl"></span>${hs.map((h,i)=>`<span class="wxb${i===evh?' now':''}"><small>${new Date(h+9*3600000).getUTCHours()}時</small></span>`).join('')}</div><p class="pvn">棒は雲の量。黄色＝晴れそう・灰色＝雲あり・濃い灰色＝くもり・☂＝雨かも</p>`})}
+    let rf='',rfm='';
+    if(lk){const ws=hs.map(h=>wxAt(o.lat,o.lon,h)?.ws),w0=wxAt(o.lat,o.lon,t)?.ws;
+      const v=w0==null?'':w0<=2?'<b class="rfok">映りそう</b>':w0<=4?'<b>少し揺れそう</b>':'<b class="rfng">映りにくい</b>';
+      rf=`<div class="wxr"><span class="wxl">風 m/s</span>${ws.map(x=>`<span class="wxb"><small class="${x!=null&&x<=2?'calm':''}">${x==null?'－':x.toFixed(1)}</small></span>`).join('')}</div>`
+      rfm=v?`<p class="rf">逆さ富士（${lk}）：${v}（${hm(t)}ごろの風 ${w0.toFixed(1)} m/s）</p>`:''}
+    el.innerHTML=row(o.lat,o.lon,'見る場所')+row(FUJI.lat,FUJI.lon,'富士山')+rf+`<div class="wxr wxh"><span class="wxl"></span>${hs.map((h,i)=>`<span class="wxb${i===evh?' now':''}"><small>${new Date(h+9*3600000).getUTCHours()}時</small></span>`).join('')}</div><p class="pvn">棒は雲の量。黄色＝晴れそう・灰色＝雲あり・濃い灰色＝くもり・☂＝雨かも${lk?'。逆さ富士は風 2 m/s 以下で映りやすくなります':''}</p>`+rfm})}
 const pvCur=()=>{const d=pv.days.find(v=>v.k===pv.day);return d.base?pv.r:{...pv.r,t:d.t,diff:0}};
 $('pvcal').onclick=()=>{if(pv)calOpen(pv.name,pv.o.lat,pv.o.lon,pvCur())};
 $('pvall').onclick=()=>{if(!pv)return;const t=pvCur().t,d=new Date(t+9*3600000),{o}=pv;$('pv').close();
