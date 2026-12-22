@@ -346,6 +346,26 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .wx{display:block;width:max-content;margin-top:2px;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;line-height:1.6}
 .wx.ok{background:#fff3bf;color:#7a5b00}.wx.mid{background:#e9ecef;color:#495057}.wx.ng{background:#ced4da;color:#343a40}.wx.rain{background:#d0ebff;color:#1864ab}
 .wxn{font-size:12px;margin-top:8px}
+.mcalb{width:100%;margin-top:8px;display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:700}
+.mcalb svg{width:22px;height:22px;color:var(--top);flex:none}
+.mcalb small{margin-left:auto;font-weight:400;font-size:12px;color:var(--mute)}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
+.mnav b{font-size:18px}
+.mnote{margin:0 0 8px;font-size:12px;color:var(--mute);line-height:1.5}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mwd{margin-bottom:4px;font-size:12px;color:var(--mute);text-align:center}
+.mwd span:first-child{color:#e03131}.mwd span:last-child{color:#1c7ed6}
+.mgrid button{min-width:0;min-height:52px;padding:4px 2px;display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;border-radius:8px;font-size:13px;line-height:1.1}
+.mgrid button.su .md{color:#e03131}.mgrid button.sa .md{color:#1c7ed6}
+.mgrid .mc{font-size:16px;font-weight:900}
+.mgrid .mc i{font-style:normal;font-size:11px;color:#e6a700;margin-left:1px}
+.mgrid .c0{color:var(--mute)}
+.mgrid .c1{background:color-mix(in srgb,var(--top) 18%,var(--bg))}
+.mgrid .c2{background:color-mix(in srgb,var(--top) 40%,var(--bg))}
+.mgrid .c3{background:var(--top);color:#fff}
+.mgrid .c3 .md,.mgrid .c3 .mc{color:#fff!important}
+.mgrid .td{outline:2px solid var(--ink);outline-offset:-2px}
+.mgrid .sel{box-shadow:inset 0 0 0 3px #e6a700}
 </style>
 </head>
 <body>
@@ -378,6 +398,12 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
 <div class="row favdb"><button type="button" id="fvno">やめる</button><button type="submit" id="fvadd" class="pri">登録</button></div></form></dialog>
 <div class="toast" id="fmsg" role="status"></div>
+<dialog id="mcal" class="sheet" aria-labelledby="mcal-h"><div class="dh"><h2 id="mcal-h">月のカレンダー</h2><button type="button" id="mcalx" class="x" aria-label="閉じる">×</button></div>
+<div class="mnav"><button type="button" id="mprev" aria-label="前の月">‹</button><b id="mtitle" aria-live="polite"></b><button type="button" id="mnext" aria-label="次の月">›</button></div>
+<p class="mnote" id="mnote"></p>
+<div class="mgrid mwd" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+<div class="mgrid" id="mgrid"></div>
+</dialog>
 <dialog id="psheet" class="sheet" aria-labelledby="ps-h"><div class="dh"><h2 id="ps-h">場所を選ぶ</h2><button type="button" id="psx" class="x" aria-label="閉じる">×</button></div>
 <form id="sf" class="row" role="search">
 <input type="search" id="place" placeholder="地名・住所・緯度,経度" aria-label="場所（地名・住所・緯度,経度）" autocomplete="off" enterkeyhint="search">
@@ -410,6 +436,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <button type="button" id="next" aria-label="次の日">›</button>
 <button type="button" id="play" class="pri" hidden>再生</button>
 </div>
+<button type="button" id="mcalb" class="mcalb" aria-haspopup="dialog" aria-controls="mcal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h1M11.5 14h1M15.5 14h1M7.5 17.5h1M11.5 17.5h1"/></svg>月のカレンダーで見る<small>見える場所の数</small></button>
 <label class="f" hidden>観測者の高さ<select id="lh"><option value="g">地面（標高データ）</option><option value="0">海抜 0 m（海辺）</option><option value="100">100 m</option><option value="300">300 m</option><option value="600">600 m</option><option value="1000">1,000 m</option></select></label>
 </div>
 <div class="out">
@@ -882,6 +909,33 @@ function dayRec(lat,lon,h,y,m,d,body){
   if(body==='moon'){const ph=Diamond.moonPhase(r.t),sa=Diamond.sun(r.t,lat,lon).alt;r={...r,phase:ph,sunAlt:sa};if(st.flt!==false&&(ph.illum<.05||sa>=0))return null}
   return r;
 }
+
+// 月のカレンダー：日ごとに、見える有名な地点・お気に入りの数
+let mY=0,mM=0,mJob=0;
+const mcal=$('mcal');
+function mOpen(){const {y,m}=parseDate();const t=new Date();mY=y||t.getFullYear();mM=m||t.getMonth()+1;mcal.showModal();mDraw()}
+function mDraw(){
+  const id=++mJob,y=mY,m=mM,x=TX[st.body],n=new Date(Date.UTC(y,m,0)).getUTCDate(),w0=new Date(Date.UTC(y,m-1,1)).getUTCDay();
+  $('mtitle').textContent=`${y}年${m}月`;
+  $('mnote').textContent=`数字は、その日に${x.name}が見える場所の数です（★ はお気に入りが見える日）。日付を押すと、その日を表示します。`;
+  const cnt=new Array(n+1).fill(0),fav=new Array(n+1).fill(false);
+  const pts=[...PRE.map(([,la,lo,h])=>[la,lo,h,false]),...favs.map(f=>[f.lat,f.lon,f.h,true])];
+  const sel=$('date').value,td=today();
+  const paint=done=>{$('mgrid').innerHTML='<span></span>'.repeat(w0)+Array.from({length:n},(_,i)=>{const d=i+1,v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,c=cnt[d],wd=(w0+i)%7;
+    return `<button type="button" data-v="${v}" class="${c?c>=4?'c3':c>=2?'c2':'c1':'c0'}${v===sel?' sel':''}${v===td?' td':''}${wd===0?' su':wd===6?' sa':''}" aria-label="${m}月${d}日、${done?(c?`見える場所 ${c}か所`:'見える場所なし'):'計算中'}${fav[d]?'、お気に入りが見える':''}"><span class="md">${d}</span><span class="mc">${done?(c?c:''):'…'}${fav[d]?'<i>★</i>':''}</span></button>`}).join('')};
+  paint(false);
+  let k=0;
+  const step=()=>{if(id!==mJob||!mcal.open)return;const t0=performance.now();
+    while(k<pts.length&&performance.now()-t0<40){const [la,lo,h,fv]=pts[k++];for(let d=1;d<=n;d++)if(dayRec(la,lo,h,y,m,d,st.body)){cnt[d]++;if(fv)fav[d]=true}}
+    if(k<pts.length)setTimeout(step,0);else paint(true)};
+  setTimeout(step,0);
+}
+$('mcalb').onclick=mOpen;$('mcalx').onclick=()=>mcal.close();
+mcal.addEventListener('click',e=>{if(e.target===mcal){mcal.close();return}
+  const b=e.target.closest('#mgrid button');if(!b)return;mcal.close();setDate(b.dataset.v);drawLines();if(st.obs)calcObs();
+  if(innerWidth<=860)$('reshead').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+$('mprev').onclick=()=>{if(--mM<1){mM=12;mY--}mDraw()};
+$('mnext').onclick=()=>{if(++mM>12){mM=1;mY++}mDraw()};
 const addrCache=new Map();let muniP=null;
 // 市区町村コード→名前（国土地理院 地理院地図の muni.js から作成）
 const muni=()=>muniP||(muniP=get('data/muni.json').catch(()=>{muniP=null;return {}}));
