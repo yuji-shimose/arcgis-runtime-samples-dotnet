@@ -121,7 +121,7 @@ dialog#info .x:hover{background:var(--panel)}
 path.ld{fill:var(--land);stroke:var(--edge);fill-opacity:1}
 path.rg{stroke:var(--ring)}
 path.sl{stroke:var(--ink)}
-.spinfo{position:absolute;left:10px;right:10px;bottom:24px;z-index:1000;margin:0 auto;max-width:360px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:10px 44px 10px 14px}
+.spinfo{position:absolute;left:10px;right:10px;bottom:24px;z-index:1001;margin:0 auto;max-width:360px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:10px 44px 10px 14px}
 .spinfo[hidden]{display:none}
 .spinfo .x{position:absolute;top:2px;right:2px;width:40px;height:40px;min-width:0;min-height:0;border:0;background:transparent;font-size:22px;color:var(--ink);padding:0}
 .spop{font:inherit;font-size:14px;line-height:1.6}
@@ -352,7 +352,9 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 .dlr .go{padding:6px 8px;gap:8px}
 .dlr .cal{flex:none;width:44px;min-width:0;padding:0;display:grid;place-items:center;color:var(--mute)}
 .dlr .cal svg,.calb svg{width:22px;height:22px}
-.spop .acts{display:flex;flex-wrap:wrap;gap:8px}
+.spop .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.spop .acts .calb{flex-direction:column;justify-content:center;gap:2px;margin:0;min-height:52px;padding:4px 2px;font-size:12px;line-height:1.2;white-space:nowrap;border-radius:8px}
+.spop .acts .calb.gmb{padding:4px 2px}
 .calb.gmb{text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}
 .verdict .vgm{display:inline-flex;align-items:center;gap:4px;font-size:13px;min-height:32px}
 .verdict .vgm svg{width:16px;height:16px}
@@ -1025,14 +1027,14 @@ const muni=()=>muniP||(muniP=get('data/muni.json').catch(()=>{muniP=null;return 
 function addrOf(lat,lon){
   const k=lat.toFixed(5)+','+lon.toFixed(5);
   if(!addrCache.has(k))addrCache.set(k,Promise.all([fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${lat}&lon=${lon}`).then(r=>r.json()),muni()]).then(([j,MUNI])=>{
-    const x=j&&j.results;if(!x)return '';const mu=MUNI[String(+x.muniCd)];return (mu?mu:'')+(x.lv01Nm&&x.lv01Nm!=='－'?x.lv01Nm:'')}).catch(()=>{addrCache.delete(k);return null}));
+    const x=j&&j.results;if(!x)return '';const mu=MUNI[String(+x.muniCd)];return (mu?mu:'')+(x.lv01Nm&&!/^[－ー−\-\s]*$/.test(x.lv01Nm)?x.lv01Nm:'')}).catch(()=>{addrCache.delete(k);return null}));
   return addrCache.get(k);
 }
 // Google マップで開くリンク（スマホではアプリが開く）
 const dirUrl=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`;
 function dirLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=dirUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順';a.setAttribute('aria-label','ここへの道順をGoogleマップで見る（新しいタブ）');return a}
 const gmUrl=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
-function gmLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=gmUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Googleマップ';a.setAttribute('aria-label','Googleマップで見る（新しいタブ）');return a}
+function gmLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=gmUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ';a.setAttribute('aria-label','Googleマップで見る（新しいタブ）');return a}
 function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
