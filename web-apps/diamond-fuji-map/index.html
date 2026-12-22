@@ -48,6 +48,7 @@ input,select{min-height:44px;padding:6px 10px;border:1px solid var(--line);borde
 .dateb svg{width:24px;height:24px;color:var(--top);flex:none}
 .dateb span{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .dateb b{font-size:18px}.dateb small{font-size:13px;color:var(--mute)}
+.mpad{min-height:52px}
 .mtoday{min-height:36px;padding:0 12px;font-size:14px}
 .mnav b{flex:1;text-align:center}
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
@@ -925,8 +926,8 @@ function mDraw(){
   const cnt=new Array(n+1).fill(0),fav=new Array(n+1).fill(false);
   const pts=[...PRE.map(([,la,lo,h])=>[la,lo,h,false]),...favs.map(f=>[f.lat,f.lon,f.h,true])];
   const sel=$('date').value,td=today();
-  const paint=done=>{$('mgrid').innerHTML='<span></span>'.repeat(w0)+Array.from({length:n},(_,i)=>{const d=i+1,v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,c=cnt[d],wd=(w0+i)%7;
-    return `<button type="button" data-v="${v}" class="${c?c>=4?'c3':c>=2?'c2':'c1':'c0'}${v===sel?' sel':''}${v===td?' td':''}${wd===0?' su':wd===6?' sa':''}" aria-label="${m}月${d}日、${done?(c?`見える場所 ${c}か所`:'見える場所なし'):'計算中'}${fav[d]?'、お気に入りが見える':''}"><span class="md">${d}</span><span class="mc">${done?(c?c:''):'…'}${fav[d]?'<i>★</i>':''}</span></button>`}).join('')};
+  const paint=done=>{$('mgrid').innerHTML='<span class="mpad"></span>'.repeat(w0)+Array.from({length:n},(_,i)=>{const d=i+1,v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,c=cnt[d],wd=(w0+i)%7;
+    return `<button type="button" data-v="${v}" class="${c?c>=4?'c3':c>=2?'c2':'c1':'c0'}${v===sel?' sel':''}${v===td?' td':''}${wd===0?' su':wd===6?' sa':''}" aria-label="${m}月${d}日、${done?(c?`見える場所 ${c}か所`:'見える場所なし'):'計算中'}${fav[d]?'、お気に入りが見える':''}"><span class="md">${d}</span><span class="mc">${done?(c?c:''):'…'}${fav[d]?'<i>★</i>':''}</span></button>`}).join('')+'<span class="mpad"></span>'.repeat(42-w0-n)};
   paint(false);
   let k=0;
   const step=()=>{if(id!==mJob||!mcal.open)return;const t0=performance.now();
