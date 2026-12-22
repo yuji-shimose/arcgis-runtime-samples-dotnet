@@ -481,6 +481,14 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvph{margin:6px 0 0;font-size:13px}.pvph:empty{display:none}
 .rf{margin:8px 0 0;font-size:14px}.rf .rfok{color:#2f9e44}.rf .rfng{color:#c92a2a}
 .wxb small.calm{color:#2f9e44;font-weight:700}
+.guide #gpage{text-align:center;min-height:220px;display:grid;align-content:start;gap:6px;padding-top:8px}
+.guide .gic{font-size:44px;line-height:1.2}
+.guide h3{margin:4px 0 0;font-size:18px}
+.guide #gpage p{margin:0;font-size:14px;line-height:1.7;text-align:left}
+.gnav{display:flex;align-items:center;gap:8px;margin-top:14px}
+.gnav .gdots{flex:1;display:flex;gap:6px}
+.gnav .gdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.gnav .gdots i.on{background:var(--top)}
+.gnav button{min-height:44px;padding:0 18px}.gnav button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -493,7 +501,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 </div>
 </header>
 <dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
-<section><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
+<section><button type="button" id="guideb" class="mitem">使い方 <span aria-hidden="true">›</span></button><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
 <section><h3>凡例</h3><div class="leg" id="leg"></div></section>
 <section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
 <section><h3>アプリとして使う</h3><button type="button" id="instb" class="mitem">ホーム画面に追加 <span aria-hidden="true">›</span></button><p class="mnote2" id="instn">一度開いた後は、電波がない山の上でも日付の計算や見え方プレビューが使えます（背景の地図は一度見た範囲だけ）。</p></section>
@@ -532,6 +540,10 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
 <div class="row favdb"><button type="button" id="fvno">やめる</button><button type="submit" id="fvadd" class="pri">登録</button></div></form></dialog>
 <div class="toast" id="fmsg" role="status"></div>
+<dialog id="guide" class="sheet guide" aria-labelledby="guide-h"><div class="dh"><h2 id="guide-h">使い方</h2><button type="button" id="guidex" class="x" aria-label="閉じる">×</button></div>
+<div id="gpage"></div>
+<div class="gnav"><span class="gdots" id="gdots" aria-hidden="true"></span><button type="button" id="gprev">戻る</button><button type="button" id="gnext" class="pri">次へ</button></div>
+</dialog>
 <dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
 <p class="pvt" id="cmpt"></p>
 <svg id="cmpsvg" viewBox="-130 -130 260 260" role="img" aria-label="富士山の方角"></svg>
@@ -1032,6 +1044,7 @@ function renderFavs(){
   const fi=favIndex(st.obs);
   $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div><button type="button" class="favics" id="favics">🔔 お気に入りの見られる日を、まとめてカレンダーに登録（前日に通知）</button>`:'';
   if(typeof remindFav==='function')setTimeout(remindFav,0);
+  if(typeof guideFirst==='function')setTimeout(guideFirst,600);
   drawSpots();
   favUi();
 }
@@ -1352,6 +1365,28 @@ function favIcs(){
     return icsEvent({title,desc:`${b.rise?x.rise:x.set} ${hm(b.t)}ごろ、${body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n${link}`,loc:`${f.lat.toFixed(5)},${f.lon.toFixed(5)}`,t0:b.t-30*60000,t1:b.t+15*60000,lat:f.lat,lon:f.lon},b.t)}),'diamond-fuji-favorites.ics');
   fmsg(`お気に入りの ${ev.length} 件をカレンダー用のファイルにしました`)}
 // 開いたとき：今日・明日にお気に入りで見られるなら、上にお知らせを出す
+// 使い方の案内：初めて開いたときに1回だけ出す（メニューの「使い方」からいつでも見られる）
+const GUIDE=[
+  ['🗓','日付から場所を探す','日付を選ぶと、その日にダイヤモンド富士（☾ でパール富士）が見える場所を、地図の線と一覧で出します。日付欄を押すと、見える場所の数が分かるカレンダーが開きます。'],
+  ['📍','場所から日付を探す','「場所を選ぶ」から、有名な地点・現在地・地図・地名検索で場所を選ぶと、見られるかどうかと、これから1年の見られる日を出します。☆ でお気に入りに登録できます。'],
+  ['🏔','見え方の画面','一覧の日付や地点の「見え方」を押すと、その場所から見た富士山と太陽（月）の動き、当日の時間割、雲の予報、方角ガイド、レンズの目安が見られます。カレンダー登録もここから。'],
+  ['🧭','近くで見られる日','メニューの「近くで見られる日」で、現在地から ○ km 以内で見られる日を1年分まとめて探せます。ホーム画面に追加すると、電波のない山の上でも使えます。']];
+let gi=0;const GK='diamond-fuji-guide';
+function guideShow(){
+  const [ic,h,t]=GUIDE[gi];
+  $('gpage').innerHTML=`<div class="gic" aria-hidden="true">${ic}</div><h3>${h}</h3><p>${t}</p>`;
+  $('gdots').innerHTML=GUIDE.map((_,i)=>`<i class="${i===gi?'on':''}"></i>`).join('');
+  $('gprev').hidden=gi===0;$('gnext').textContent=gi===GUIDE.length-1?'はじめる':'次へ'}
+function guideOpen(){gi=0;guideShow();if($('menu').open)$('menu').close();$('guide').showModal()}
+$('gnext').onclick=()=>{if(gi<GUIDE.length-1){gi++;guideShow()}else $('guide').close()};
+$('gprev').onclick=()=>{if(gi>0){gi--;guideShow()}};
+$('guidex').onclick=()=>$('guide').close();
+$('guide').addEventListener('close',()=>{try{localStorage.setItem(GK,'1')}catch(e){}});
+$('guideb').onclick=guideOpen;
+function guideFirst(){let seen=false;try{seen=!!localStorage.getItem(GK)}catch(e){}
+  // 共有リンクで開いたときや、すでに使っている人には出さない
+  let used=false;try{used=lsGet().length>0||!!localStorage.getItem(LK)}catch(e){}
+  if(!seen&&!used&&!/[?&](d|lat)=/.test(location.search)&&!document.querySelector('dialog[open]'))guideOpen()}
 function remindFav(){
   const el=$('remind');if(!favs.length){el.hidden=true;return}
   const td=new Date(Date.now()+9*3600000),key=t=>new Date(t+9*3600000).toISOString().slice(0,10),k0=key(Date.now()),k1=key(Date.now()+864e5);
