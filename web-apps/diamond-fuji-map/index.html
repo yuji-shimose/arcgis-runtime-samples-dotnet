@@ -489,6 +489,14 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .gnav .gdots{flex:1;display:flex;gap:6px}
 .gnav .gdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.gnav .gdots i.on{background:var(--top)}
 .gnav button{min-height:44px;padding:0 18px}.gnav button[hidden]{display:none}
+.lgb{display:flex;gap:6px}
+.lgb button{flex:1;min-height:44px;font-size:13px;padding:4px}
+.lgb button[aria-pressed="true"]{background:var(--top);color:#fff;border-color:var(--top)}
+#pvmemo{width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.lnk{border:0;background:none;color:var(--top);text-decoration:underline;padding:0 4px;min-height:0;font-size:12px}
+.lres{font-size:12px;margin-left:6px}.lres.ok{color:#2f9e44}.lres.ng{color:#c92a2a}.lres.part{color:#e67700}
+.logl .nm{flex:1;width:auto}
+.vlog{margin:6px 0 0;font-size:13px;color:#2f9e44}.vlog[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -501,7 +509,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 </div>
 </header>
 <dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
-<section><button type="button" id="guideb" class="mitem">使い方 <span aria-hidden="true">›</span></button><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
+<section><button type="button" id="guideb" class="mitem">使い方 <span aria-hidden="true">›</span></button><button type="button" id="logb" class="mitem">撮影記録 <span aria-hidden="true">›</span></button><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
 <section><h3>凡例</h3><div class="leg" id="leg"></div></section>
 <section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
 <section><h3>アプリとして使う</h3><button type="button" id="instb" class="mitem">ホーム画面に追加 <span aria-hidden="true">›</span></button><p class="mnote2" id="instn">一度開いた後は、電波がない山の上でも日付の計算や見え方プレビューが使えます（背景の地図は一度見た範囲だけ）。</p></section>
@@ -530,6 +538,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <h3 class="pvh">当日の時間割</h3><ol class="pvplan" id="pvplan"></ol>
 <h3 class="pvh">雲の予報</h3><div class="pvwx" id="pvwx"></div>
 <h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
+<h3 class="pvh">撮影記録</h3><div class="pvlog" id="pvlog"></div>
 <h3 class="pvh">撮影の目安（フルサイズ換算）</h3><div id="pvlens" class="pvlens"></div>
 </dialog>
 <dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
@@ -543,6 +552,9 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <dialog id="guide" class="sheet guide" aria-labelledby="guide-h"><div class="dh"><h2 id="guide-h">使い方</h2><button type="button" id="guidex" class="x" aria-label="閉じる">×</button></div>
 <div id="gpage"></div>
 <div class="gnav"><span class="gdots" id="gdots" aria-hidden="true"></span><button type="button" id="gprev">戻る</button><button type="button" id="gnext" class="pri">次へ</button></div>
+</dialog>
+<dialog id="logd" class="sheet" aria-labelledby="logd-h"><div class="dh"><h2 id="logd-h">撮影記録</h2><button type="button" id="logx" class="x" aria-label="閉じる">×</button></div>
+<p class="pvn" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
 </dialog>
 <dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
 <p class="pvt" id="cmpt"></p>
@@ -882,7 +894,7 @@ function calcObs(){
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
   parkBtns(); // 書き換えで消えないよう、いったん下に戻す
-  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}
+  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}<p class="vlog" hidden></p>
 <details class="vmore"><summary>見通しの断面図とくわしい数値</summary>${sightSvg(o,v)}<p class="vdx">${vd}</p><dl class="vkv"><dt>富士山まで</dt><dd>${(s.dist/1000).toFixed(1)} km</dd><dt>方角</dt><dd>${dir}（${s.az.toFixed(1)}°）</dd><dt>山頂を見上げる角度</dt><dd>${s.el.toFixed(2)}°</dd><dt>緯度・経度</dt><dd>${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</dd></dl></details></div>`;
   const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
@@ -893,6 +905,7 @@ function calcObs(){
     return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。見え方を見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul>'
   :'';
   $('geo').querySelector('.vacts')?.prepend($('favb'),$('shareb'));
+  logBadge();
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
@@ -1387,6 +1400,37 @@ function guideFirst(){let seen=false;try{seen=!!localStorage.getItem(GK)}catch(e
   // 共有リンクで開いたときや、すでに使っている人には出さない
   let used=false;try{used=lsGet().length>0||!!localStorage.getItem(LK)}catch(e){}
   if(!seen&&!used&&!/[?&](d|lat)=/.test(location.search)&&!document.querySelector('dialog[open]'))guideOpen()}
+// 撮影記録：行った日に「見えた／見えなかった」とメモを残す（このブラウザに保存）
+const LGK='diamond-fuji-log';
+const logs=(()=>{try{const a=JSON.parse(localStorage.getItem(LGK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})();
+const logSave=()=>{try{localStorage.setItem(LGK,JSON.stringify(logs))}catch(e){}};
+const jDay=t=>{const d=new Date(t+9*3600000);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const near=(a,b,c,d)=>Math.abs(a-c)<2e-4&&Math.abs(b-d)<2e-4;
+const logFind=(lat,lon,day,body)=>logs.findIndex(l=>near(l.lat,l.lon,lat,lon)&&l.day===day&&l.body===body);
+function pvLog(){
+  const {o,body,name}=pv,r=pvCur(),day=jDay(r.t),i=logFind(o.lat,o.lon,day,body),l=logs[i],el=$('pvlog');
+  if(day>jDay(Date.now())&&!l){el.innerHTML='<p class="pvn">当日になると「見えた／見えなかった」とメモを残せます（メニューの「撮影記録」で一覧）。</p>';return}
+  el.innerHTML=`<div class="lgb" role="group" aria-label="結果"><button type="button" data-v="ok" aria-pressed="${l?.res==='ok'}">○ 見えた</button><button type="button" data-v="part" aria-pressed="${l?.res==='part'}">△ 少し</button><button type="button" data-v="ng" aria-pressed="${l?.res==='ng'}">× 見えなかった</button></div>
+<textarea id="pvmemo" rows="2" maxlength="300" placeholder="メモ（天気・場所の様子など）">${esc(l?.memo||'')}</textarea>${l?'<p class="pvn">保存しました。<button type="button" id="pvlogdel" class="lnk">記録を消す</button></p>':''}`;
+  const put=res=>{const memo=$('pvmemo').value.trim(),j=logFind(o.lat,o.lon,day,body);
+    const rec={name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:res||logs[j]?.res||'',memo,at:Date.now()};
+    if(j>=0)logs[j]=rec;else logs.push(rec);logSave();pvLog();logBadge()};
+  el.querySelectorAll('.lgb button').forEach(b=>b.onclick=()=>put(b.dataset.v));
+  $('pvmemo').onchange=()=>{if(logFind(o.lat,o.lon,day,body)>=0||$('pvmemo').value.trim())put()};
+  if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){logs.splice(j,1);logSave();pvLog();logBadge()}}}
+const RES={ok:'○ 見えた',part:'△ 少し見えた',ng:'× 見えなかった','':'（結果なし）'};
+function logOpen(){if($('menu').open)$('menu').close();logList();$('logd').showModal()}
+function logList(){
+  const a=logs.map((l,i)=>({...l,i})).sort((p,q)=>q.t-p.t);
+  $('logn').textContent=a.length?`${a.length} 件（新しい順）。押すとその日の見え方を開きます。保存先はこのブラウザです。`:'まだ記録はありません。見え方の画面の「撮影記録」から、行った日の結果とメモを残せます。';
+  $('logl').innerHTML=a.map(l=>{const x=TX[l.body];return `<li><button type="button" class="go" data-i="${l.i}"><span class="tag" style="background:${l.rise?x.c[0]:x.c[1]}">${l.rise?x.rise:x.set}</span><span class="nm"><span class="dd">${pDate(l.t)} <b class="lres ${l.res}">${RES[l.res]}</b></span><small>${esc(l.name)}${l.memo?'・'+esc(l.memo):''}</small></span><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')}
+$('logl').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;const l=logs[+b.dataset.i];if(!l)return;
+  const pb=st.body;st.body=l.body;pvOpen(l.name,l.lat,l.lon,l.h,{t:l.t,rise:l.rise,diff:l.diff,y:+l.day.slice(0,4),m:+l.day.slice(5,7),d:+l.day.slice(8)});st.body=pb});
+$('logb').onclick=logOpen;$('logx').onclick=()=>$('logd').close();
+// 「場所から日付を探す」の結果カードに、その地点の記録の数を出す
+function logBadge(){const el=$('geo').querySelector('.vlog');if(!el||!st.obs)return;
+  const a=logs.filter(l=>near(l.lat,l.lon,st.obs.lat,st.obs.lon)),ok=a.filter(l=>l.res==='ok').length;
+  el.textContent=a.length?`撮影記録 ${a.length} 回（見えた ${ok} 回）`:'';el.hidden=!a.length}
 function remindFav(){
   const el=$('remind');if(!favs.length){el.hidden=true;return}
   const td=new Date(Date.now()+9*3600000),key=t=>new Date(t+9*3600000).toISOString().slice(0,10),k0=key(Date.now()),k1=key(Date.now()+864e5);
@@ -1546,7 +1590,7 @@ function pvDays(){
     $('pvn').textContent=`${sec.slice(0,5)} ごろ・${k<.15?'山頂に重なる':`山頂より${nm}${k.toFixed(1)}個分${dd>0?'上':'下'}`}・${dist.toFixed(0)} km 先`}
   else $('pvn').textContent=`${sec.slice(0,5)} ごろ・${pvOffTxt(d.off,nm)==='ほぼ山頂'?'山頂に重なる':pvOffTxt(d.off,nm)+'ずれる'}・${dist.toFixed(0)} km 先`;
   $('pvdn').hidden=body==='sun';$('pvdn').textContent=body==='sun'?'':'月は1日で大きく動くので、前後の日はほとんど外れます。';
-  pvPlan(d.t);pvWx(d.t);
+  pvPlan(d.t);pvWx(d.t);pvLog();
   const pu=photoUrl(pv.name,body);$('pvph').innerHTML=pu?`<a href="${pu}" target="_blank" rel="noopener">この地点の作例の写真を探す ↗</a>`:'';
 }
 // 当日の時間割：太陽の高さで、空が明るくなる・ブルーアワー・日の出（日の入り）・マジックアワーの時刻を出す
