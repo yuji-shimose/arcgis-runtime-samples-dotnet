@@ -324,6 +324,11 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 .favdb{justify-content:flex-end;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;max-width:calc(100vw - 32px);width:max-content;background:#1a1c1e;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .toast:empty{display:none}
+.dlh+.dl,.dlh+.nearloc{margin-bottom:14px}
+.nearloc{width:100%;min-height:48px;font-weight:700;margin-bottom:14px}
+.dl .nm small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dl .nearb{border:2px solid #2f9e44}
+.spop .pri{margin-top:8px;min-height:40px}
 </style>
 </head>
 <body>
@@ -499,7 +504,8 @@ for(const km of[25,50,100,150,200]){
   L.tooltip({permanent:true,direction:'center',className:'lbl',pane:'ring'}).setLatLng([FUJI.lat+km/111.2,FUJI.lon]).setContent(km+' km').addTo(map);
 }
 
-const lineLy=L.layerGroup().addTo(map),obsLy=L.layerGroup().addTo(map);
+const lineLy=L.layerGroup().addTo(map),obsLy=L.layerGroup().addTo(map),nearLy=L.layerGroup().addTo(map);
+let dayEv=[];
 
 // 現在地の表示（地図左上のボタンで オン／オフ）
 const meLy=L.layerGroup().addTo(map);
@@ -528,7 +534,7 @@ function locStart(auto){
       meAcc=L.circle(ll,{radius:acc,pane:'lines',className:'meacc',weight:1,interactive:false}).addTo(meLy);
       meDot=L.marker(ll,{pane:'top',keyboard:false,title:'現在地',icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<span class="me"></span>'})}).bindPopup(meContent).addTo(meLy);
     }else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
-    locState('on');
+    locState('on');nearRefresh();
     if(meFirst){meFirst=false;locMsg('');
       if(!auto)map.setView(ll,Math.max(map.getZoom(),11));else if(!map.getBounds().contains(ll))map.panTo(ll)}
   },e=>{if(!meDot)locStop();if(!auto||e.code!==1)locMsg(e.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください。':'現在地を取得できませんでした。')},
@@ -565,7 +571,7 @@ function drawLines(done){
     if(id!==job)return;
     const {y,m,d}=parseDate();if(!y)return;
     const body=st.body,x=TX[body],r=Diamond.lineFor(y,m,d,$('lh').value==='g'?'g':+$('lh').value,body);
-    lineLy.clearLayers();
+    lineLy.clearLayers();nearLy.clearLayers();dayEv=r;
     const parts=[];
     for(const ev of r){
       const pts=ev.pts,col=ev.rise?x.c[0]:x.c[1],word=ev.rise?x.rise:x.set;
@@ -673,7 +679,7 @@ function setMode(m){
   for(const k of['date','place']){const on=k===m,t=$('t-'+k);
     t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;$('p-'+k).hidden=!on}
   // 日付のときは見える場所の線、場所のときは選んだ地点から富士山への線
-  if(m==='date'){if(!map.hasLayer(lineLy))lineLy.addTo(map)}else map.removeLayer(lineLy);
+  if(m==='date'){if(!map.hasLayer(lineLy))lineLy.addTo(map);if(!map.hasLayer(nearLy))nearLy.addTo(map)}else{map.removeLayer(lineLy);map.removeLayer(nearLy)}
   hint();
 }
 function hint(){
@@ -892,14 +898,62 @@ function drawSpots(){
   if(date&&y){if(linesBusy)$('sum').innerHTML='';else dayList(seen,y,m,d)}
 }
 // その日に見える場所の一覧（「日付から場所を探す」の地図の下）
-let daySeen=[];
+// 現在地から近い見える場所：線の上でいちばん近い地点と、地点を近い順に
+const DIR16=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+function dirOf(a,b){const k=Math.cos(a[0]*Math.PI/180),az=(Math.atan2((b[1]-a[1])*k,b[0]-a[0])*180/Math.PI+360)%360;return DIR16[Math.round(az/22.5)%16]}
+const kmTo=(lat,lon)=>map.distance(mePos,[lat,lon])/1000;
+function nearest(){
+  if(!mePos)return null;
+  const [la0,lo0]=mePos,kx=111.32*Math.cos(la0*Math.PI/180),ky=110.57,X=p=>[(p.lon-lo0)*kx,(p.lat-la0)*ky];
+  let best=null;
+  const take=(x,y,lat,lon,t,ev)=>{const km=Math.hypot(x,y);if(!best||km<best.km)best={lat,lon,t,km,rise:ev.rise,phase:ev.phase,diff:0}};
+  for(const ev of dayEv){
+    if(st.body==='moon'&&st.flt&&ev.phase&&(ev.phase.illum<.05||ev.sunAlt>=0))continue;
+    const P=ev.pts;
+    for(let i=0;i<P.length;i++){const p=P[i];if(p.vis===false)continue;const [ax,ay]=X(p);take(ax,ay,p.lat,p.lon,p.t,ev);
+      const q=P[i+1];if(!q||q.vis===false)continue;const [bx,by]=X(q),dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;if(!L2||L2>144)continue;
+      const u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2));take(ax+u*dx,ay+u*dy,p.lat+u*(q.lat-p.lat),p.lon+u*(q.lon-p.lon),p.t+u*(q.t-p.t),ev)}
+  }
+  return best;
+}
+const kmTx=k=>k<10?k.toFixed(1):k.toFixed(0);
+let daySeen=[],dayArgs=null,nearBest=null,nearAt=null;
 function dayList(seen,y,m,d){
-  const x=TX[st.body],wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
-  daySeen=seen.sort((a,b)=>a.r.t-b.r.t);
-  $('sum').innerHTML=`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・時刻順）`:''}</h3>`+(daySeen.length?
-    `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${s.r.rise?x.c[0]:x.c[1]}">${s.r.rise?x.rise:x.set}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
+  dayArgs=[seen,y,m,d];nearAt=mePos;
+  const x=TX[st.body],col=r=>r.rise?x.c[0]:x.c[1],word=r=>r.rise?x.rise:x.set;
+  daySeen=[...seen];
+  if(mePos){daySeen.forEach(s=>s.km=kmTo(s.lat,s.lon));daySeen.sort((a,b)=>a.km-b.km)}else daySeen.sort((a,b)=>a.r.t-b.r.t);
+  nearBest=nearest();nearLy.clearLayers();
+  let near='';
+  if(dayEv.length){
+    near='<h3 class="dlh">現在地から近い見える場所</h3>';
+    if(!mePos)near+=navigator.geolocation?'<button type="button" id="nearloc" class="nearloc">📍 現在地を使って調べる</button>':'<p class="dln">このブラウザでは現在地を使えません。</p>';
+    else if(nearBest){const b=nearBest;
+      L.circleMarker([b.lat,b.lon],{pane:'top',radius:9,color:'#fff',weight:3,fillColor:'#2f9e44',fillOpacity:1,interactive:false}).addTo(nearLy);
+      near+=`<ul class="dl"><li><button type="button" id="neargo" class="nearb"><span class="tag" style="background:${col(b)}">${word(b)}</span><b>${hm(b.t)}</b><span class="nm">${b.km<.3?'今いる場所のすぐ近く':`${dirOf(mePos,[b.lat,b.lon])}へ ${kmTx(b.km)} km`}<small>線の上でいちばん近い地点（地図の緑の点）</small></span><span class="ar" aria-hidden="true">›</span></button></li></ul>`}
+    else near+='<p class="dln">この日は見える線がありません。</p>';
+  }
+  $('sum').innerHTML=near+`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・${mePos?'近い順':'時刻順'}）`:''}</h3>`+(daySeen.length?
+    `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${kmTx(s.km)} km</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
     :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。</p>`);
 }
+// 現在地が分かった・大きく動いたら、一覧を出し直す
+function nearRefresh(){
+  if(st.mode!=='date'||linesBusy||!dayArgs)return;
+  if(nearAt&&map.distance(nearAt,mePos)<500)return;
+  dayList(...dayArgs);
+}
+$('sum').addEventListener('click',e=>{
+  if(e.target.closest('#nearloc')){locPref('on');if(meWatch==null)locStart(false);return}
+  if(!e.target.closest('#neargo')||!nearBest)return;
+  const b=nearBest,el=spotPop('近くの見える地点',b.lat,b.lon,b),pp=document.createElement('div');
+  pp.className='spop';pp.innerHTML=`<div>現在地から${dirOf(mePos,[b.lat,b.lon])}へ ${kmTx(b.km)} km</div><button type="button" class="pri">この地点で調べる</button>`;
+  pp.querySelector('button').onclick=()=>{hideInfo();setPlace(b.lat,b.lon,'近くの見える地点')};
+  el.append(pp);
+  showInfo(el);
+  // カードに隠れないよう、下側に余白をとって現在地と緑の点が入るようにする
+  map.fitBounds(L.latLngBounds([mePos,[b.lat,b.lon]]),{maxZoom:14,paddingTopLeft:[56,24],paddingBottomRight:[24,$('spinfo').offsetHeight+36]});
+  if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const s=daySeen[+b.dataset.i];if(!s)return;
   map.setView([s.lat,s.lon],Math.max(map.getZoom(),10));showInfo(spotPop(s.name,s.lat,s.lon,s.r));
   if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
