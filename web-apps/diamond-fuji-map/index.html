@@ -452,6 +452,20 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .mleg i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
 .mleg i.c1{background:color-mix(in srgb,var(--top) 18%,var(--bg))}.mleg i.c2{background:color-mix(in srgb,var(--top) 40%,var(--bg));margin-left:-2px}.mleg i.c3{background:var(--top);margin-left:-2px}
 .mleg i.tdk{border:2px solid var(--ink)}.mleg b{color:#e6a700}
+#cmpsvg{display:block;width:min(78vw,300px);height:auto;margin:6px auto 0;color:var(--ink)}
+.cmpd{text-align:center;margin:8px 0 0;display:grid;gap:2px}
+.cmpd b{font-size:22px}.cmpd .cmpok{color:#2f9e44}
+.cmpd small{color:var(--mute);font-size:13px}.cmpd .cmpw{color:#c92a2a}
+.cmpgo{display:block;width:100%;margin-top:10px}.cmpgo[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:4px 12px;border-radius:18px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--top);color:#fff;border-color:var(--top)}
+.nbc{display:grid;gap:8px;margin-bottom:6px}
+.nbl{margin-top:8px}
+.nbl .nm{flex:1;width:auto}
+.nbl .dd{font-weight:700}.nbl .dd.su{color:#e03131}.nbl .dd.sa{color:#1c7ed6}
+.nbt{margin-left:8px;color:var(--ink)}
+.pvacts .calb{gap:4px}
 </style>
 </head>
 <body>
@@ -464,6 +478,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 </div>
 </header>
 <dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
+<section><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
 <section><h3>凡例</h3><div class="leg" id="leg"></div></section>
 <section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
 <section><h3>アプリとして使う</h3><button type="button" id="instb" class="mitem">ホーム画面に追加 <span aria-hidden="true">›</span></button><p class="mnote2" id="instn">一度開いた後は、電波がない山の上でも日付の計算や見え方プレビューが使えます（背景の地図は一度見た範囲だけ）。</p></section>
@@ -487,7 +502,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvwrap"><svg id="pvsvg" viewBox="0 0 340 210" role="img" aria-label="富士山と太陽の見え方"></svg><div class="pvzoom" role="group" aria-label="拡大"><button type="button" data-z="1.2" aria-pressed="true">寄る</button><button type="button" data-z="5" aria-pressed="false">広く</button></div></div>
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
-<div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダーに登録</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">この日のほかの場所</button></div>
+<div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">ほかの場所</button></div>
 <h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
 <h3 class="pvh">撮影の目安（フルサイズ換算）</h3><div id="pvlens" class="pvlens"></div>
 </dialog>
@@ -499,6 +514,18 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
 <div class="row favdb"><button type="button" id="fvno">やめる</button><button type="submit" id="fvadd" class="pri">登録</button></div></form></dialog>
 <div class="toast" id="fmsg" role="status"></div>
+<dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
+<p class="pvt" id="cmpt"></p>
+<svg id="cmpsvg" viewBox="-130 -130 260 260" role="img" aria-label="富士山の方角"></svg>
+<p class="cmpd" id="cmpd" aria-live="polite"></p>
+<button type="button" id="cmpgo" class="pri cmpgo">スマホの向きで案内する</button>
+<p class="pvn" id="cmpn"></p>
+</dialog>
+<dialog id="nb" class="sheet" aria-labelledby="nb-h"><div class="dh"><h2 id="nb-h">近くで見られる日</h2><button type="button" id="nbx" class="x" aria-label="閉じる">×</button></div>
+<div class="nbc"><div class="seg" id="nbbase" role="group" aria-label="基準"></div><div class="seg" id="nbr" role="group" aria-label="距離"></div></div>
+<p class="pvn" id="nbmsg"></p>
+<ul class="dl dlr nbl" id="nbl"></ul>
+</dialog>
 <dialog id="mcal" class="sheet" aria-labelledby="mcal-h"><div class="dh"><h2 id="mcal-h">日付を選ぶ</h2><button type="button" id="mcalx" class="x" aria-label="閉じる">×</button></div>
 <div class="mnav"><button type="button" id="mprev" aria-label="前の月">‹</button><b id="mtitle" aria-live="polite"></b><button type="button" id="mtoday" class="mtoday">今日</button><button type="button" id="mnext" aria-label="次の月">›</button></div>
 <div class="mgrid mwd" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
@@ -1196,7 +1223,7 @@ function dayList(seen,y,m,d){
   const when=[am.length?`${x.rise} ${span(am)}`:'',pm.length?`${x.set} ${span(pm)}`:''].filter(Boolean).join('・');
   const n=daySeen.length,title=n?`${n}か所で${x.name}が見られます`:dayEv.length?`有名な地点・お気に入りでは見られません`:`この日は${x.name}が見られません`;
   const sub=n?when:dayEv.length?'地図の線の上なら見られます。':'太陽（月）が富士山頂に重なる場所がありません。';
-  parkBtns(),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}</div></div>`
+  parkBtns(),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb">近くで見られる日</button></div></div>`
     +(n||nearRow?`<h3 class="dlh">見える場所（${mePos?'近い順':'時刻順'}）</h3><ul class="dl">${nearRow}${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`:'');
   shareUi();
   const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
@@ -1210,6 +1237,7 @@ function nearRefresh(){
   dayList(...dayArgs);
 }
 $('sum').addEventListener('click',e=>{
+  if(e.target.closest('#nbday')){nbOpen();return}
   if(e.target.closest('#nearloc')){locPref('on');if(meWatch==null)locStart(false);return}
   if(!e.target.closest('#neargo')||!nearBest)return;
   const b=nearBest,el=spotPop('近くの見える地点',b.lat,b.lon,b),pp=document.createElement('div');
@@ -1333,6 +1361,99 @@ function pvCross(o,body,el0,az0,t0,rise){
   for(let t=t0-150*M;t<t0+150*M;t+=5*M){const a=f(t),b=f(t+5*M);if((rise?a<=0&&b>0:a>=0&&b<0)&&(!best||Math.abs(t-t0)<Math.abs(best-t0)))best=t}
   if(best==null)return null;let x=best,y=best+5*M;for(let k=0;k<30;k++){const m=(x+y)/2;if((f(m)>0)===rise)y=m;else x=m}
   const t=(x+y)/2;return{t,off:((pvPos(t,o,body).az-az0+540)%360)-180}}
+// ---- 方角ガイド：富士山頂（＝太陽・月が重なる所）の方角を、スマホの向きに合わせて示す ----
+let cmp=null;
+const DIR16J=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+function cmpOpen(name,lat,lon,h,r){
+  // 現地（地点から5 km 以内）にいれば、現在地から測る
+  const here=mePos&&map.distance(mePos,[lat,lon])<5000,o=here?{lat:mePos[0],lon:mePos[1],h:(Diamond.demAt(mePos[0],mePos[1])??0)+Diamond.EYE}:{lat,lon,h};
+  const ts=Diamond.toSummit(o.lat,o.lon,o.h);
+  cmp={az:ts.az,el:ts.el,dist:ts.dist,head:null,sm:null,name,r,here,body:pv?pv.body:st.body};
+  const x=TX[cmp.body];
+  $('cmpt').textContent=`${here?'現在地':name}から富士山頂`;
+  $('cmpn').textContent=(r?`${pDate(r.t)} ${r.rise?x.rise:x.set} ${hm(r.t)} ごろ、${cmp.body==='sun'?'太陽':'月'}がこの方角の山頂に重なります。`:'')+'方位はスマホのセンサーの目安です。金属や車の近くではずれることがあります。';
+  $('cmpgo').hidden=!window.DeviceOrientationEvent?.requestPermission;cmpDraw();$('cmp').showModal();
+  cmpListen()}
+function cmpOn(e){
+  let h=null;
+  if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;
+  h=(h+(screen.orientation?.angle||0)+360)%360;
+  if(cmp.sm==null)cmp.sm=h;else{let d=((h-cmp.sm+540)%360)-180;cmp.sm=(cmp.sm+d*.25+360)%360}
+  cmp.head=cmp.sm;$('cmpgo').hidden=true;cmpDraw()}
+// センサーはすぐに聞き始める（iPhone は「スマホの向きで案内する」で許可してから届く）
+function cmpListen(){addEventListener('deviceorientationabsolute',cmpOn);addEventListener('deviceorientation',cmpOn);
+  setTimeout(()=>{if(cmp&&cmp.head==null&&$('cmp').open&&$('cmpgo').hidden)$('cmpd').insertAdjacentHTML('beforeend','<small class="cmpw">この端末では方位センサーが使えないようです。上を北として表示しています。</small>')},2000)}
+function cmpStart(){
+  const rq=window.DeviceOrientationEvent?.requestPermission;if(!rq)return;
+  rq.call(DeviceOrientationEvent).then(s=>{if(s!=='granted')$('cmpd').insertAdjacentHTML('beforeend','<small class="cmpw">センサーの使用が許可されませんでした。</small>')}).catch(()=>{})}
+function cmpStop(){removeEventListener('deviceorientationabsolute',cmpOn);removeEventListener('deviceorientation',cmpOn)}
+function cmpDraw(){
+  if(!cmp)return;const {az,el,dist,head}=cmp,rot=head==null?0:-head,x=TX[cmp.body];
+  const pol=(a,r)=>[Math.sin(a*PD)*r,-Math.cos(a*PD)*r];
+  let tk='';for(let a=0;a<360;a+=15){const [x1,y1]=pol(a,a%90?110:104),[x2,y2]=pol(a,118);tk+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--mute)" stroke-width="${a%90?1:2}"/>`}
+  const lb=['北','東','南','西'].map((t,i)=>{const [lx,ly]=pol(i*90,92);return `<text x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}" transform="rotate(${(-rot).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})" text-anchor="middle" font-size="14" font-weight="700" fill="${i?'currentColor':'#e03131'}">${t}</text>`}).join('');
+  const [fx,fy]=pol(az,70),[ax,ay]=pol(az,52);
+  const sun=cmp.body==='sun'?`<circle cx="${fx.toFixed(1)}" cy="${(fy-15).toFixed(1)}" r="7" fill="#f59f00"/>`:`<circle cx="${fx.toFixed(1)}" cy="${(fy-15).toFixed(1)}" r="7" fill="#ffe066" stroke="#868e96"/>`;
+  $('cmpsvg').innerHTML=`<circle r="122" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>
+<g transform="rotate(${rot.toFixed(1)})">${tk}${lb}<line x1="0" y1="0" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="var(--top)" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)}) rotate(${(-rot).toFixed(1)}) translate(${(-fx).toFixed(1)} ${(-fy).toFixed(1)})">${sun}<path d="M${(fx-16).toFixed(1)} ${(fy+9).toFixed(1)} l10 -16 h12 l10 16z" fill="#5a6b7c"/></g></g>
+<path d="M0 -128 l-9 -0 9 -14 9 14z" fill="var(--ink)" transform="translate(0 14)"/><circle r="4" fill="var(--ink)"/>`;
+  const dn=`${DIR16J[Math.round(az/22.5)%16]}（北から ${Math.round(az)}°）`,up=el<0.5?'ほぼ水平':`見上げる角度 ${el.toFixed(1)}°`;
+  let msg;
+  if(head==null)msg=`<b>${dn}</b>`;
+  else{const d=((az-head+540)%360)-180;msg=Math.abs(d)<5?'<b class="cmpok">正面が富士山頂です</b>':`<b>${d>0?'右':'左'}へ ${Math.round(Math.abs(d))}°</b>`;msg+=`<small>${dn}</small>`}
+  $('cmpd').innerHTML=`${msg}<small>${up}・${(dist/1000).toFixed(0)} km 先</small>`}
+$('cmpgo').onclick=cmpStart;
+$('cmpx').onclick=()=>$('cmp').close();
+$('cmp').addEventListener('close',()=>{cmpStop();cmp=null});
+$('pvcmp').onclick=()=>{if(pv)cmpOpen(pv.name,pv.o.lat,pv.o.lon,pv.o.h,pvCur())};
+// ---- 近くで見られる日：基準の場所から ○ km 以内の地点（有名な地点・お気に入り・基準の場所そのもの）で、これから1年に見られる日 ----
+let nbSt={base:null,r:30,job:0};
+function yrGet(lat,lon,h,y,body){const k=[lat,lon,h,y,body].join();if(!yrCache.has(k)){yrCache.set(k,Diamond.yearFor(lat,lon,h,y,body));if(yrCache.size>400)yrCache.delete(yrCache.keys().next().value)}return yrCache.get(k)}
+function nbOpen(){
+  if($('menu').open)$('menu').close();
+  if(!nbSt.base)nbSt.base=mePos?'me':st.obs?'obs':'me';
+  nbUi();$('nb').showModal();nbRun()}
+function nbUi(){
+  const o=st.obs;
+  $('nbbase').innerHTML=`<button type="button" data-b="me" aria-pressed="${nbSt.base==='me'}">現在地から</button>`+(o?`<button type="button" data-b="obs" aria-pressed="${nbSt.base==='obs'}">${esc(o.name||'選んだ地点')}から</button>`:'');
+  $('nbr').innerHTML=[10,20,30,50,100].map(k=>`<button type="button" data-r="${k}" aria-pressed="${nbSt.r===k}">${k} km</button>`).join('')}
+$('nbbase').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nbSt.base=b.dataset.b;nbUi();nbRun()});
+$('nbr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nbSt.r=+b.dataset.r;nbUi();nbRun()});
+function nbRun(){
+  const id=++nbSt.job,body=st.body,x=TX[body];$('nbl').innerHTML='';
+  let c;
+  if(nbSt.base==='obs'&&st.obs)c={lat:st.obs.lat,lon:st.obs.lon,h:st.obs.h,name:st.obs.name||'選んだ地点'};
+  else if(mePos)c={lat:mePos[0],lon:mePos[1],h:(Diamond.demAt(mePos[0],mePos[1])??0)+Diamond.EYE,name:'現在地'};
+  else{$('nbmsg').textContent='現在地を調べています…';if(meWatch==null&&navigator.geolocation){locPref('on');locStart(true)}
+    const t=setInterval(()=>{if(id!==nbSt.job||!$('nb').open){clearInterval(t);return}if(mePos){clearInterval(t);nbRun()}},500);return}
+  const pts=[[c.name,c.lat,c.lon,c.h,0,true]];
+  const seen=new Set();
+  for(const [n,la,lo,h] of PRE){const k=map.distance([c.lat,c.lon],[la,lo])/1000;if(k<=nbSt.r&&!seen.has(n)){seen.add(n);pts.push([n,la,lo,h,k])}}
+  favs.forEach(f=>{const k=map.distance([c.lat,c.lon],[f.lat,f.lon])/1000;if(k<=nbSt.r)pts.push(['★ '+f.name,f.lat,f.lon,f.h,k])});
+  const now=Date.now(),y=new Date(now+9*3600000).getUTCFullYear(),ev=[];let i=0;
+  $('nbmsg').textContent=`${esc(c.name)}から ${nbSt.r} km 以内の ${pts.length-1} 地点と${c.name}そのものを調べています…`;
+  const step=()=>{if(id!==nbSt.job||!$('nb').open)return;const t0=performance.now();
+    while(i<pts.length&&performance.now()-t0<40){const [n,la,lo,h,k,self]=pts[i++];
+      for(const yy of [y,y+1])for(const g of yrGet(la,lo,h,yy,body)){const b=g.best;if(b.t<now-30*60000||b.t>now+366*864e5)continue;
+        if(body==='moon'&&st.flt&&(b.phase.illum<.05||b.sunAlt>=0))continue;ev.push({n,la,lo,h,k,self,b})}}
+    if(i<pts.length){setTimeout(step,0);return}
+    nbShow(ev,c,x)};
+  step()}
+function nbShow(ev,c,x){
+  const byDay=new Map();
+  for(const e of ev){const k=`${e.b.y}-${e.b.m}-${e.b.d}-${e.b.rise}`;if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(e)}
+  const days=[...byDay.values()].map(a=>a.sort((p,q)=>p.k-q.k)).sort((p,q)=>p[0].b.t-q[0].b.t);
+  nbRows=days.map(a=>a[0]);
+  $('nbmsg').textContent=days.length?`これから1年で ${days.length} 日。近い地点を表示します（赤字は日曜・祝日、青字は土曜）。`:`${c.name}から ${nbSt.r} km 以内の地点では、これから1年に${x.name}は見られません。距離を広げてみてください。`;
+  $('nbl').innerHTML=days.map((a,i)=>{const e=a[0],b=e.b,w=new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay(),hn=holName(b.y,b.m,b.d),cl=w===0||hn?' su':w===6?' sa':'';
+    return `<li><button type="button" class="go" data-i="${i}"><span class="tag" style="background:${b.rise?x.c[0]:x.c[1]}">${b.rise?x.rise:x.set}</span><span class="nm"><span class="dd${cl}">${b.m}月${b.d}日（${WD[w]}${hn?'・祝':''}）<b class="nbt">${hm(b.t)}</b></span><small>${esc(e.n)}${e.self?'':`・${kmTx(e.k)} km`}${a.length>1?`・ほか${a.length-1}か所`:''}</small></span><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')}
+let nbRows=[];
+$('nbl').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;const r=nbRows[+b.dataset.i];if(r)pvOpen(r.n.replace(/^★ /,''),r.la,r.lo,r.h,r.b)});
+$('nbopen').onclick=nbOpen;
+$('nbx').onclick=()=>$('nb').close();
 function pvOpen(name,lat,lon,h,r){
   if(!r)return;
   pv={name,o:{lat,lon,h},r,body:st.body,zoom:1.2,cache:{},day:0,c:r.t};
