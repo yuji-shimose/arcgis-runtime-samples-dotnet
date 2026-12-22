@@ -343,6 +343,9 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 .calg{display:grid;gap:8px}
 .calbtn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;font-size:15px;text-decoration:none;font-weight:700}
 a.calbtn.pri{background:var(--top);color:#fff}
+.wx{display:block;width:max-content;margin-top:2px;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;line-height:1.6}
+.wx.ok{background:#fff3bf;color:#7a5b00}.wx.mid{background:#e9ecef;color:#495057}.wx.ng{background:#ced4da;color:#343a40}.wx.rain{background:#d0ebff;color:#1864ab}
+.wxn{font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -365,6 +368,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <h3>グレーの地域</h3>
 <p>地図のグレーの地域は、1年を通して（パール富士は月の通り道の範囲で）山頂に太陽・月が重ならない場所です。富士山頂の方向に太陽・月が来ない場所と、手前の地形で山頂が隠れる場所が当たります。約1 km四方のマスの中に1か所でも見える地点があればグレーにしていません。富士山から250 kmより遠い所は調べていません。</p>
 <h3>データの出典</h3>
+<p>天気の目安：<a href="https://open-meteo.com/">Open-Meteo</a> の予報（16日先まで。見る場所と富士山の座標を送って取得します）。</p>
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。地点の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
 </dialog>
 <dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
@@ -680,6 +684,7 @@ function calcObs(){
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
     return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
   :'';
+  wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
 // 調べ方の切り替え：日付から場所／場所から日付
@@ -917,6 +922,35 @@ function drawSpots(){
   if(date&&y){if(linesBusy)$('sum').innerHTML='';else dayList(seen,y,m,d)}
 }
 // その日に見える場所の一覧（「日付から場所を探す」の地図の下）
+
+// 天気の目安：Open-Meteo の予報（16日先まで）で、見る場所と富士山の雲の量・降水確率を見る
+const wxCache=new Map(),wxKey=(la,lo)=>la.toFixed(2)+','+lo.toFixed(2);
+async function wxGet(pts){
+  const need=[...new Set(pts.map(([a,b])=>wxKey(a,b)))].filter(k=>{const c=wxCache.get(k);return !c||Date.now()-c.at>30*60000});
+  for(let i=0;i<need.length;i+=50){const part=need.slice(i,i+50);
+    try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+part.map(k=>k.split(',')[0]).join(',')+'&longitude='+part.map(k=>k.split(',')[1]).join(',')+'&hourly=cloud_cover,precipitation_probability&timezone=Asia%2FTokyo&forecast_days=16');
+      if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
+      j.forEach((x,n)=>{const h=x.hourly;wxCache.set(part[n],{at:Date.now(),t0:Date.parse(h.time[0]+':00+09:00'),cc:h.cloud_cover,pp:h.precipitation_probability})});
+    }catch(e){part.forEach(k=>wxCache.set(k,{at:Date.now()-25*60000}))}}
+}
+function wxAt(la,lo,t){const w=wxCache.get(wxKey(la,lo));if(!w||!w.cc)return null;const i=Math.round((t-w.t0)/3600000);
+  return i>=0&&i<w.cc.length&&w.cc[i]!=null?{cc:w.cc[i],pp:w.pp?.[i]??0}:null}
+const wxIn=t=>t>Date.now()-3600000&&t<Date.now()+15.5*864e5;
+// items: [{el,lat,lon,t}]（el は行の .nm）
+async function wxRows(items,noteIn){
+  items=items.filter(x=>x.el&&wxIn(x.t));if(!items.length)return;
+  await wxGet([[FUJI.lat,FUJI.lon],...items.map(x=>[x.lat,x.lon])]);
+  let any=false;
+  for(const x of items){if(!x.el.isConnected)continue;
+    const a=wxAt(x.lat,x.lon,x.t),f=wxAt(FUJI.lat,FUJI.lon,x.t);if(!a||!f)continue;
+    const cc=Math.max(a.cc,f.cc),pp=Math.max(a.pp,f.pp);
+    const [k,ic,tx]=pp>=50?['rain','☂','雨かも']:cc<=30?['ok','☀','晴れそう']:cc<=70?['mid','⛅','雲あり']:['ng','☁','くもり'];
+    x.el.querySelector('.wx')?.remove();
+    const sp=document.createElement('span');sp.className='wx '+k;sp.textContent=`${ic} ${tx}`;
+    sp.title=`天気の予報：雲の量 ${a.cc}%（この場所）・${f.cc}%（富士山）、降水確率 ${pp}%`;
+    x.el.append(sp);any=true}
+  if(any&&noteIn&&noteIn.isConnected&&!noteIn.querySelector('.wxn'))noteIn.insertAdjacentHTML('beforeend','<p class="dln wxn">天気は予報による目安です（この場所と富士山の雲の量・降水確率。Open-Meteo）。</p>');
+}
 // 現在地から近い見える場所：線の上でいちばん近い地点と、地点を近い順に
 const DIR16=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
 function dirOf(a,b){const k=Math.cos(a[0]*Math.PI/180),az=(Math.atan2((b[1]-a[1])*k,b[0]-a[0])*180/Math.PI+360)%360;return DIR16[Math.round(az/22.5)%16]}
@@ -955,6 +989,9 @@ function dayList(seen,y,m,d){
   $('sum').innerHTML=near+`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・${mePos?'近い順':'時刻順'}）`:''}</h3>`+(daySeen.length?
     `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${kmTx(s.km)} km</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
     :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。</p>`);
+  const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
+  if(nearBest&&$('neargo'))it.unshift({el:$('neargo').querySelector('.nm'),lat:nearBest.lat,lon:nearBest.lon,t:nearBest.t});
+  wxRows(it,$('sum'));
 }
 // 現在地が分かった・大きく動いたら、一覧を出し直す
 function nearRefresh(){
