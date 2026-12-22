@@ -3,7 +3,7 @@
 // ・計算用データ・地図ライブラリ（Leaflet）・フォント：保存した物を使い、裏で新しい物に入れ替える
 // ・背景地図：見た範囲を保存（最大 1500 枚）。天気・住所検索はネットのみ
 const V = 'v1', APP = 'app-' + V, TILE = 'tiles';
-const CORE = ['./', 'index.html', 'diamond.js', 'manifest.webmanifest', 'icon-192.png',
+const CORE = ['./', 'index.html', 'i18n.js', 'diamond.js', 'manifest.webmanifest', 'icon-192.png',
   'data/dem.json', 'data/dem_fine.png', 'data/dem_wide.png', 'data/reach.json', 'data/reach.png',
   'data/land.geojson', 'data/cities.geojson', 'data/muni.json', 'lib/leaflet.js', 'lib/leaflet.css'];
 self.addEventListener('install', e => {
