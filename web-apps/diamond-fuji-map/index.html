@@ -257,9 +257,9 @@ dialog.sheet .favs{margin-top:14px}
 .spots details:last-child{border-bottom:1px solid var(--line)}
 .spots summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-weight:700;font-size:15px;list-style:none}
 .spots summary::-webkit-details-marker{display:none}
-.spots summary::after{content:"＋";color:var(--mute);font-weight:400}
-.spots details[open] summary::after{content:"－"}
-.spots summary small{font-weight:500;color:var(--mute);font-size:12px;margin-left:6px}
+.spots summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px 12px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.spots details[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.spots summary small{font-weight:500;color:var(--mute);font-size:12px;margin-left:auto;padding-left:8px;white-space:nowrap}
 .spots .l{display:grid;gap:4px;padding:0 0 10px}
 .spots button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;font-size:15px;min-height:44px}
 .spots button small{color:var(--mute);font-size:12px;flex:none}
@@ -383,7 +383,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .mgrid button.su .md{color:#e03131}.mgrid button.sa .md{color:#1c7ed6}
 .mgrid .mc{font-size:16px;font-weight:900}
 .mgrid .mc i{font-style:normal;font-size:11px;color:#e6a700;margin-left:1px}
-.mgrid .c0{color:var(--mute)}
+.mgrid .c0{color:var(--mute);background:transparent;border-color:transparent;opacity:.6}
 .mgrid .c1{background:color-mix(in srgb,var(--top) 18%,var(--bg))}
 .mgrid .c2{background:color-mix(in srgb,var(--top) 40%,var(--bg))}
 .mgrid .c3{background:var(--top);color:#fff}
@@ -447,6 +447,11 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvlens td{font-weight:700}
 .pvlens thead th{font-size:12px;color:var(--mute);font-weight:400}
 #pvn{font-size:14px;color:var(--ink);font-weight:700}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:12px;color:var(--mute)}
+.mleg span{display:flex;align-items:center;gap:4px}
+.mleg i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
+.mleg i.c1{background:color-mix(in srgb,var(--top) 18%,var(--bg))}.mleg i.c2{background:color-mix(in srgb,var(--top) 40%,var(--bg));margin-left:-2px}.mleg i.c3{background:var(--top);margin-left:-2px}
+.mleg i.tdk{border:2px solid var(--ink)}.mleg b{color:#e6a700}
 </style>
 </head>
 <body>
@@ -496,9 +501,9 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="toast" id="fmsg" role="status"></div>
 <dialog id="mcal" class="sheet" aria-labelledby="mcal-h"><div class="dh"><h2 id="mcal-h">日付を選ぶ</h2><button type="button" id="mcalx" class="x" aria-label="閉じる">×</button></div>
 <div class="mnav"><button type="button" id="mprev" aria-label="前の月">‹</button><b id="mtitle" aria-live="polite"></b><button type="button" id="mtoday" class="mtoday">今日</button><button type="button" id="mnext" aria-label="次の月">›</button></div>
-<p class="mnote" id="mnote"></p>
 <div class="mgrid mwd" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
 <div class="mgrid" id="mgrid"></div>
+<div class="mleg" id="mnote"></div>
 </dialog>
 <dialog id="psheet" class="sheet" aria-labelledby="ps-h"><div class="dh"><h2 id="ps-h">場所を選ぶ</h2><button type="button" id="psx" class="x" aria-label="閉じる">×</button></div>
 <form id="sf" class="row" role="search">
@@ -1056,7 +1061,7 @@ function mOpen(){const {y,m}=parseDate();const t=new Date();mY=y||t.getFullYear(
 function mDraw(){
   const id=++mJob,y=mY,m=mM,x=TX[st.body],n=new Date(Date.UTC(y,m,0)).getUTCDate(),w0=new Date(Date.UTC(y,m-1,1)).getUTCDay();
   $('mtitle').textContent=`${y}年${m}月`;
-  $('mnote').textContent=`数字はその日に${x.name}が見える場所の数（★ はお気に入りが見える日）`;
+  $('mnote').innerHTML=`<span><i class="c1"></i><i class="c2"></i><i class="c3"></i>見える場所の数（濃いほど多い）</span><span><b>★</b>お気に入り</span><span><i class="tdk"></i>今日</span>`;
   const cnt=new Array(n+1).fill(0),fav=new Array(n+1).fill(false);
   const pts=[...PRE.map(([,la,lo,h])=>[la,lo,h,false]),...favs.map(f=>[f.lat,f.lon,f.h,true])];
   const sel=$('date').value,td=today();
