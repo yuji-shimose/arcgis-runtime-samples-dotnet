@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8552d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <title>ダイヤモンド富士・パール富士マップ</title>
 <meta name="claude:search" content="富士山の山頂に太陽が重なるダイヤモンド富士と、月が重なるパール富士が、いつどこで見られるかを計算する地図。日付を選ぶとその日に見える地点を線で描き、地名・住所の検索、緯度経度、現在地、地図のクリックで場所を指定すると、次に見られる日と1年間の日時、月齢、空の明るさを一覧にする。太陽は夕焼け色、月は夜の青で塗り分けたLeaflet地図。">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -391,6 +396,15 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvn{margin:10px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
 .mgrid .dim{opacity:.35}
 .mchk{margin:0 0 6px;min-height:36px}
+.pvh{margin:16px 0 6px;font-size:14px}
+.pvdays{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.pvdays button{display:flex;flex-direction:column;align-items:center;gap:0;min-height:52px;padding:4px 2px;font-size:13px;line-height:1.3}
+.pvdays button small{font-size:11px;color:var(--mute);white-space:nowrap}
+.pvdays button[aria-pressed="true"]{border-color:var(--top);box-shadow:inset 0 0 0 1px var(--top)}
+.pvdays button[aria-pressed="true"] small{color:var(--ink)}
+.pvlens dl{margin:0;font-size:14px}
+.pvlens dt{color:var(--mute);margin-top:8px}.pvlens dt:first-child{margin-top:0}.pvlens dd{margin:0}.pvlens dd b{font-size:16px;margin-right:4px}.pvlens dd{font-size:13px;color:var(--mute)}.pvlens dd b{color:var(--ink)}
+.mnote2{margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
 </style>
 </head>
 <body>
@@ -405,6 +419,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
 <section><h3>凡例</h3><div class="leg" id="leg"></div></section>
 <section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
+<section><h3>アプリとして使う</h3><button type="button" id="instb" class="mitem">ホーム画面に追加 <span aria-hidden="true">›</span></button><p class="mnote2" id="instn">一度開いた後は、電波がない山の上でも日付の計算や見え方プレビューが使えます（背景の地図は一度見た範囲だけ）。</p></section>
 <section><h3>このマップについて</h3><button type="button" id="infob" class="mitem" aria-haspopup="dialog">計算方法・グレーの地域・データの出典 <span aria-hidden="true">›</span></button></section>
 </dialog>
 <dialog id="info" aria-labelledby="info-h"><div class="dh"><h2 id="info-h">このマップについて</h2><button type="button" id="infox" class="x" aria-label="閉じる">×</button></div>
@@ -421,6 +436,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvwrap"><svg id="pvsvg" viewBox="0 0 340 210" role="img" aria-label="富士山と太陽の見え方"></svg><div class="pvzoom" role="group" aria-label="拡大"><button type="button" data-z="1.2" aria-pressed="true">寄る</button><button type="button" data-z="5" aria-pressed="false">広く</button></div></div>
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
+<h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn"></p>
+<h3 class="pvh">撮影の目安（レンズ）</h3><div id="pvlens" class="pvlens"></div>
 </dialog>
 <dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
 <div class="calg"><a id="calg" class="calbtn pri" target="_blank" rel="noopener">Google カレンダーに登録</a><button type="button" id="cali" class="calbtn">その他のカレンダー（.ics ファイル）</button></div>
@@ -494,7 +511,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 
 </aside>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="lib/leaflet.js"></script>
 <script src="diamond.js"></script>
 <script>
 {
@@ -742,7 +759,7 @@ function calcObs(){
   else if(all.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
-  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span><a class="vgm" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Googleマップで見る</a></p>${gs.length&&!hiddenObs?`<button type="button" class="pvb" id="pvnext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方をプレビュー<small>${gs[0].m}月${gs[0].d}日 ${hm(gs[0].t)}</small></button>`:''}${why?`<p class="vw">${why}</p>`:''}
+  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span><a class="vgm" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Googleマップで見る</a><a class="vgm" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></p>${gs.length&&!hiddenObs?`<button type="button" class="pvb" id="pvnext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方をプレビュー<small>${gs[0].m}月${gs[0].d}日 ${hm(gs[0].t)}</small></button>`:''}${why?`<p class="vw">${why}</p>`:''}
 <details class="vmore"><summary>くわしく</summary><p>${vd}</p><p>緯度・経度：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°（${dir}）・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details></div>`;
   const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
@@ -1012,13 +1029,15 @@ function addrOf(lat,lon){
   return addrCache.get(k);
 }
 // Google マップで開くリンク（スマホではアプリが開く）
+const dirUrl=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`;
+function dirLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=dirUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順';a.setAttribute('aria-label','ここへの道順をGoogleマップで見る（新しいタブ）');return a}
 const gmUrl=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 function gmLink(lat,lon){const a=document.createElement('a');a.className='calb gmb';a.href=gmUrl(lat,lon);a.target='_blank';a.rel='noopener';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Googleマップ';a.setAttribute('aria-label','Googleマップで見る（新しいタブ）');return a}
 function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
   d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2"><span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
-  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,cb,gmLink(lat,lon));d.append(acts);
+  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,cb,gmLink(lat,lon),dirLink(lat,lon));d.append(acts);
   addrOf(lat,lon).then(a=>{d.querySelector('.ad').textContent=a||(a===''?'住所が見つかりません（海や湖の上など）':'住所を取得できませんでした')});
   return d;
 }
@@ -1212,31 +1231,67 @@ function pvProfile(o,half,N){
   const pr=fu.map((v,k)=>Math.max(v>-90?v+dl:-90,fg[k]));
   // 取りこぼした方位は隣の値で埋める
   for(let k=1;k<N;k++)if(pr[k]<=-90)pr[k]=pr[k-1];for(let k=N-2;k>=0;k--)if(pr[k]<=-90)pr[k]=pr[k+1];
-  return{az0,el0:ts.el,dist,prof:pr};
+  return{az0,el0:ts.el,dist,prof:pr,fu:fu.map(v=>v>-90?v+dl:-90),fg};
 }
 let pv=null,pvTimer=null;
+const pvPos=(t,o,body)=>body==='sun'?Diamond.sun(t,o.lat,o.lon):Diamond.moon(t,o.lat,o.lon,o.h);
+// その日、太陽（月）の中心が山頂の高さを通る時刻と、そのときの左右のずれ（度。＋は右）
+function pvCross(o,body,el0,az0,t0,rise){
+  const f=t=>pvPos(t,o,body).alt-el0,M=60000;let best=null;
+  for(let t=t0-150*M;t<t0+150*M;t+=5*M){const a=f(t),b=f(t+5*M);if((rise?a<=0&&b>0:a>=0&&b<0)&&(!best||Math.abs(t-t0)<Math.abs(best-t0)))best=t}
+  if(best==null)return null;let x=best,y=best+5*M;for(let k=0;k<30;k++){const m=(x+y)/2;if((f(m)>0)===rise)y=m;else x=m}
+  const t=(x+y)/2;return{t,off:((pvPos(t,o,body).az-az0+540)%360)-180}}
 function pvOpen(name,lat,lon,h,r){
-  if(!r)return;const body=st.body,x=TX[body];
-  pv={name,o:{lat,lon,h},r,body,zoom:1.2,cache:{}};
-  const dt=new Date(r.t+9*3600000);
-  $('pvt').textContent=`${name}　${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${r.rise?x.rise:x.set} ${hm(r.t)}`;
-  const sec=new Date(r.t+9*3600000).toISOString().slice(11,19);
-  const nm=body==='sun'?'太陽':'月',dd=r.diff??0,k=Math.abs(dd)/.533,how=k<.15?'ほぼ山頂の真上に重なります':`中心は山頂より${nm}の直径の約${k<1?k.toFixed(1):k.toFixed(1)}個分${dd>0?'上':'下'}を通ります`;
-  $('pvn').textContent=`${nm}が山頂と同じ方角に来るのは ${sec} ごろで、${how}。富士山まで ${(Diamond.toSummit(lat,lon,h).dist/1000).toFixed(0)} km。形は標高データからの計算で、手前の木や建物は入っていません。`;
+  if(!r)return;
+  pv={name,o:{lat,lon,h},r,body:st.body,zoom:1.2,cache:{},day:0,c:r.t};
+  const ts=Diamond.toSummit(lat,lon,h),step=pv.body==='sun'?864e5:864e5+50*6e4;
+  pv.days=[-2,-1,0,1,2].map(k=>{const t0=r.t+k*step;if(k===0)return{k,t:r.t,off:0,base:true};const c=pvCross(pv.o,pv.body,ts.el,ts.az,t0,r.rise);return c?{k,...c}:{k,t:null}});
   $('pvr').value=r.rise?-600:-300;
   document.querySelectorAll('#pv .pvzoom button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z==='1.2')));
-  $('pv').showModal();pvDraw();
+  pvDays();$('pv').showModal();pvDraw();
+  setTimeout(()=>{if(pv)pvLens()},30);
+}
+// ずれを言葉に（太陽・月の直径 約0.53° で数える）
+function pvOffTxt(off,nm){const k=Math.abs(off)/.533;return k<.25?'ほぼ山頂':k>6?`大きく${off>0?'右':'左'}に外れる`:`山頂の${off>0?'右':'左'}に${nm}${k<1?k.toFixed(1):k.toFixed(1)}個分`}
+function pvDays(){
+  const {r,body,days,day}=pv,x=TX[body],nm=body==='sun'?'太陽':'月',d=days.find(v=>v.k===day);
+  const dt=new Date(d.t+9*3600000);
+  $('pvt').textContent=`${pv.name}　${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${r.rise?x.rise:x.set} ${hm(d.t)}`;
+  $('pvdays').innerHTML=days.map(v=>{const dd=new Date((v.t??r.t+v.k*864e5)+9*3600000);
+    const lab=v.k===0?'計算の日':v.t==null?'通らない':pvOffTxt(v.off,'').replace('山頂の','').replace('個分','個');
+    return `<button type="button" data-k="${v.k}" aria-pressed="${v.k===day}"${v.t==null?' disabled':''}><b>${dd.getUTCMonth()+1}/${dd.getUTCDate()}</b><small>${lab}</small></button>`}).join('');
+  const sec=new Date(d.t+9*3600000).toISOString().slice(11,19),dist=Diamond.toSummit(pv.o.lat,pv.o.lon,pv.o.h).dist/1000;
+  if(d.base){const dd=r.diff??0,k=Math.abs(dd)/.533,how=k<.15?'ほぼ山頂の真上に重なります':`中心は山頂より${nm}の直径の約${k.toFixed(1)}個分${dd>0?'上':'下'}を通ります`;
+    $('pvn').textContent=`${nm}が山頂と同じ方角に来るのは ${sec} ごろで、${how}。富士山まで ${dist.toFixed(0)} km。形は標高データからの計算で、手前の木や建物は入っていません。`}
+  else $('pvn').textContent=`この日は ${sec} ごろ、${nm}の中心が山頂の高さを通ります。そのとき${pvOffTxt(d.off,nm)==='ほぼ山頂'?'ほぼ山頂に重なります':pvOffTxt(d.off,nm)+'ずれた所'+(r.rise?'から昇ります':'に沈みます')}。`;
+  $('pvdn').textContent=body==='sun'?'太陽は1日で山頂の左右に少しずつずれます。前後の日でも、ずれが太陽1個分くらいまでなら山頂の肩に重なる姿が見られます。':'月は1日で大きく動くので、前後の日はほとんど山頂から外れます。';
+}
+$('pvdays').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||!pv)return;pv.day=+b.dataset.k;pv.c=pv.days.find(v=>v.k===pv.day).t;$('pvr').value=pv.r.rise?-600:-300;pvDays();pvDraw()});
+// レンズの目安：富士山の見えている幅・高さから、35mm判（フルサイズ）の焦点距離を出す
+function pvLens(){
+  const {o}=pv,ts=Diamond.toSummit(o.lat,o.lon,o.h),half=Math.min(45,Math.max(4,Math.atan(22000/ts.dist)/PD*1.15));
+  const P=pvProfile(o,half,181),N=181,c=(N-1)/2,fu=P.fu,fg=P.fg;
+  let a=c,b=c;while(a>0&&fu[a-1]>fg[a-1]+.005)a--;while(b<N-1&&fu[b+1]>fg[b+1]+.005)b++;
+  const ang=k=>-half+2*half*k/(N-1),w=ang(b)-ang(a),base=Math.max(fu[a],fu[b],fg[c]),ht=P.el0-base;
+  const fH=th=>36/(2*Math.tan(th/2*PD)),fV=th=>24/(2*Math.tan(th/2*PD)),rd=f=>f<24?'24mm より広角':`約 ${f<100?Math.round(f/5)*5:f<400?Math.round(f/10)*10:Math.round(f/50)*50}mm`;
+  const phone=f=>f<=26?'':f/24>10?'（スマホのズームでは届きにくい望遠）':`（スマホなら約 ${(f/24).toFixed(1)} 倍ズーム）`;
+  const nm=pv.body==='sun'?'太陽':'月',f1=fH(w*1.25),f2=fV(ht*2),f3=fH(.533*6);
+  $('pvlens').innerHTML=`<dl>
+<dt>富士山の全体を横に入れる</dt><dd><b>${rd(f1)}</b>${phone(f1)}</dd>
+<dt>見えている富士山を画面の高さの半分に</dt><dd><b>${rd(f2)}</b>${phone(f2)}</dd>
+<dt>${nm}を大きく（横幅に${nm}6個分）</dt><dd><b>${rd(f3)}</b>${phone(f3)}</dd></dl>
+<p class="pvn">ここから見える富士山は、横に約 ${w.toFixed(1)}°・高さ約 ${ht.toFixed(1)}°（手前の山より上の部分）。数値はフルサイズ（35mm判）の焦点距離です。APS-C のカメラでは約 2/3、マイクロフォーサーズでは約 1/2 の数字のレンズで同じ写りになります。</p>`;
 }
 function pvDraw(){
   if(!pv)return;const {o,r,body,zoom}=pv;
   const W=340,H=210,half=zoom,vh=half*2*H/W;
   if(!pv.cache[zoom])pv.cache[zoom]=pvProfile(o,half,zoom>2?240:200);
   const P=pv.cache[zoom],e0=P.el0,top=e0+vh*.55,X=a=>(((a-P.az0+540)%360-180)+half)/(2*half)*W,Y=e=>(top-e)/vh*H;
-  const t=r.t+(+$('pvr').value)*1000,pos=tt=>body==='sun'?Diamond.sun(tt,o.lat,o.lon):Diamond.moon(tt,o.lat,o.lon,o.h);
+  const C=pv.c,t=C+(+$('pvr').value)*1000,pos=tt=>body==='sun'?Diamond.sun(tt,o.lat,o.lon):Diamond.moon(tt,o.lat,o.lon,o.h);
   const c=pos(t),sa=body==='sun'?c.alt:Diamond.sun(t,o.lat,o.lon).alt;
   // 空の色（太陽の高さで変える）
   const sky=sa>2?['#9cc9ef','#dcefff']:sa>-1?['#f3a76b','#ffe2a8']:sa>-6?['#5b6c9c','#e8a07a']:['#0d1530','#273560'];
-  let path='';for(let s=-1500;s<=1200;s+=20){const q=pos(r.t+s*1000);path+=(path?'L':'M')+X(q.az).toFixed(1)+' '+Y(q.alt).toFixed(1)}
+  let path='';for(let s=-1500;s<=1200;s+=20){const q=pos(C+s*1000);path+=(path?'L':'M')+X(q.az).toFixed(1)+' '+Y(q.alt).toFixed(1)}
   const N=P.prof.length;let ridge=`M0 ${H}`;P.prof.forEach((v,k)=>{ridge+=`L${(k/(N-1)*W).toFixed(1)} ${Math.min(H,Y(v)).toFixed(1)}`});ridge+=`L${W} ${H}Z`;
   const rr=(.266/vh)*H,disk=body==='sun'?'#fff3b0':'#fffbe8',glow=body==='sun'?'#ffd34d':'#fff6c8';
   $('pvsvg').innerHTML=`<defs><linearGradient id="pvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient><radialGradient id="pvd"><stop offset=".55" stop-color="${disk}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient><clipPath id="pvc"><rect width="${W}" height="${H}"/></clipPath></defs>
@@ -1244,7 +1299,7 @@ function pvDraw(){
 <circle cx="${X(c.az).toFixed(1)}" cy="${Y(c.alt).toFixed(1)}" r="${(rr*1.9).toFixed(1)}" fill="url(#pvd)"/><circle cx="${X(c.az).toFixed(1)}" cy="${Y(c.alt).toFixed(1)}" r="${rr.toFixed(1)}" fill="${disk}"/>
 <path d="${ridge}" fill="${sa>-6?'#33415c':'#0a0f1f'}"/></g>`;
   const dsec=+$('pvr').value,m=Math.floor(Math.abs(dsec)/60),ss=Math.abs(dsec)%60;
-  $('pvtime').textContent=`${new Date(t+9*3600000).toISOString().slice(11,19)}（${dsec===0?'ちょうど':`${m?m+'分':''}${ss?ss+'秒':''}${dsec<0?'前':'後'}`}）`;
+  $('pvtime').textContent=`${new Date(t+9*3600000).toISOString().slice(11,19)}（${dsec===0?(pv.day?'山頂の高さ':'ちょうど'):`${m?m+'分':''}${ss?ss+'秒':''}${dsec<0?'前':'後'}`}）`;
 }
 $('pvr').addEventListener('input',pvDraw);
 $('pvx').onclick=()=>$('pv').close();
@@ -1254,6 +1309,12 @@ $('pvplay').onclick=()=>{
   if(pvTimer){clearInterval(pvTimer);pvTimer=null;$('pvplay').textContent='▶';$('pvplay').setAttribute('aria-label','再生');return}
   const R=$('pvr');if(+R.value>=+R.max)R.value=R.min;$('pvplay').textContent='❚❚';$('pvplay').setAttribute('aria-label','一時停止');
   pvTimer=setInterval(()=>{R.value=Math.min(+R.max,+R.value+10);pvDraw();if(+R.value>=+R.max){clearInterval(pvTimer);pvTimer=null;$('pvplay').textContent='▶'}},60)};
+// ---- オフライン対応（ホーム画面に追加して、アプリのように使う） ----
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+$('instb').onclick=async()=>{
+  if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')$('instn').textContent='ホーム画面に追加しました。';return}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('instn').textContent=matchMedia('(display-mode: standalone)').matches?'すでにアプリとして開いています。':ios?'Safari の共有ボタン（□に↑）から「ホーム画面に追加」を選んでください。':'ブラウザのメニュー（︙）から「ホーム画面に追加」または「アプリをインストール」を選んでください。'};
 // 共有リンク：今の表示（日付、または地点）をそのまま開けるURL
 $('shareb').onclick=async()=>{
   const x=TX[st.body],place=st.mode==='place'&&st.obs;
