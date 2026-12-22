@@ -545,7 +545,7 @@ function moonIcon(ph){
   return `<svg class="moonic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#3b4252"/><path d="M9 1A8 8 0 0 ${o} 9 17A${rx} 8 0 0 ${t} 9 1z" fill="#ffd84d"/></svg>`;
 }
 
-const map=L.map('map',{zoomSnap:.5,minZoom:6,maxZoom:16}).setView([35.4,138.75],8);
+const map=L.map('map',{zoomSnap:.5,minZoom:6,maxZoom:16}).setView([35.3606,138.7275],8);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 L.control.scale({imperial:false}).addTo(map);
 for(const [n,z] of [['land',300],['gray',320],['ring',350],['lines',420],['top',640]])map.createPane(n).style.zIndex=z;
@@ -644,7 +644,7 @@ function locStart(auto){
     }else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
     locState('on');nearRefresh();
     if(meFirst){meFirst=false;locMsg('');
-      if(!auto)map.setView(ll,Math.max(map.getZoom(),11));else if(!map.getBounds().contains(ll))map.panTo(ll)}
+      if(!auto)map.setView(ll,Math.max(map.getZoom(),11))} // 開いたときの自動取得では地図を動かさない（初期表示は富士山）
   },e=>{if(!meDot)locStop();if(!auto||e.code!==1)locMsg(e.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください。':'現在地を取得できませんでした。')},
   {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
 }
