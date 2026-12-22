@@ -311,7 +311,7 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .verdict{margin-top:4px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-top:6px solid;background:var(--bg);color:var(--ink)}
 .verdict.ok{border-top-color:#2f9e44}.verdict.mid{border-top-color:#f08c00}.verdict.no{border-top-color:#e03131}
 .verdict .vt{display:block;font-size:17px;line-height:1.35}
-.verdict .vacts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.verdict .vacts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
 .verdict .vacts .calb{flex-direction:column;justify-content:center;gap:2px;margin:0;min-height:48px;padding:4px 2px;font-size:12px;line-height:1.2;white-space:nowrap;border-radius:8px}
 .verdict .vp{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;line-height:1.5}
 .verdict .vp b{font-size:16px}.verdict .vp span{font-size:13px;color:var(--mute)}
@@ -355,7 +355,7 @@ dialog.favd::backdrop{background:rgba(0,0,0,.45)}
 .dlr .go{padding:6px 8px;gap:8px}
 .dlr .cal{flex:none;width:40px;min-width:0;padding:0;display:grid;place-items:center;color:var(--mute)}
 .dlr .cal svg,.calb svg{width:22px;height:22px}
-.spop .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.spop .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .spop .acts .calb{flex-direction:column;justify-content:center;gap:2px;margin:0;min-height:52px;padding:4px 2px;font-size:12px;line-height:1.2;white-space:nowrap;border-radius:8px}
 .spop .acts .calb.gmb{padding:4px 2px}
 .calb.gmb{text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}
@@ -421,6 +421,9 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .resfoot .rfb[aria-pressed=true] .st{color:#e6a700}
 .spop .pd{font-size:15px;margin-right:4px}
 .spop>.pri{display:block;width:100%}
+.pvacts{display:flex;gap:8px;margin-top:10px}
+.pvacts .calb{flex:1;justify-content:center;margin:0;min-height:44px;font-size:13px;font-weight:700}
+.pvacts .calb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -452,6 +455,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvwrap"><svg id="pvsvg" viewBox="0 0 340 210" role="img" aria-label="富士山と太陽の見え方"></svg><div class="pvzoom" role="group" aria-label="拡大"><button type="button" data-z="1.2" aria-pressed="true">寄る</button><button type="button" data-z="5" aria-pressed="false">広く</button></div></div>
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
+<div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダーに登録</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">この日のほかの場所</button></div>
 <h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn"></p>
 <h3 class="pvh">撮影の目安（レンズ）</h3><div id="pvlens" class="pvlens"></div>
 </dialog>
@@ -774,7 +778,7 @@ function calcObs(){
   else if(gs.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
-  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts">${gs.length&&!hiddenObs?`<button type="button" class="calb" id="pvnext" aria-label="見え方をプレビュー（${gs[0].m}月${gs[0].d}日 ${hm(gs[0].t)}）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方</button>`:''}<a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}
+  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}
 <details class="vmore"><summary>くわしく</summary><p>${vd}</p><p>緯度・経度：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°（${dir}）・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details></div>`;
   const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
@@ -782,9 +786,8 @@ function calcObs(){
   $('res').innerHTML=gs.length?(hiddenObs?'<h3 class="dlh">参考：地形がなければ見られる日</h3>':'')+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map((b,i)=>{const nx=i===0&&!hiddenObs&&per==='next';
     const k=b.rise?x.rise:x.set,col=b.rise?x.c[0]:x.c[1],ad=Math.abs(b.diff);
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
-    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。くわしく見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
+    return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。見え方を見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul>'
   :'';
-  if($('pvnext'))$('pvnext').onclick=()=>pvOpen(o.name||'選んだ地点',o.lat,o.lon,o.h,gs[0]);
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
 }
 addEventListener('claude:export',e=>e.detail.setRows('#res',rows.map(b=>({'日付':`${b.y}-${b.m}-${b.d}`,'時刻':hm(b.t),'種類':(b.rise?TX[st.body].rise:TX[st.body].set),'ずれ(°)':b.diff.toFixed(2),...(b.phase?{'月齢':b.phase.age.toFixed(1),'空':sky(b.sunAlt)}:{})}))));
@@ -814,14 +817,9 @@ for(const k of['date','place'])$('t-'+k).addEventListener('click',()=>setMode(k)
 $('t-date').parentElement.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const n=st.mode==='date'?'place':'date';setMode(n);$('t-'+n).focus();e.preventDefault()});
-// 一覧の日付を押したら：地図の上にその日のカードを出す（「日付から場所を探す」へは、カードのボタンで移る）
+// 一覧の日付を押したら：その日の見え方プレビューを開く（カレンダー登録や、その日のほかの場所もここから）
 $('res').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b||!st.obs)return;
-  const r=rows[+b.dataset.i];if(!r)return;const o=st.obs,el=spotPop(o.name||'選んだ地点',o.lat,o.lon,r);
-  const go=document.createElement('button');go.type='button';go.className='pri';go.textContent='この日に見える場所をすべて見る';
-  go.onclick=()=>{hideInfo();setDate(b.dataset.d);setMode('date');drawLines();map.flyTo([o.lat,o.lon],Math.max(map.getZoom(),9),{duration:.6})};
-  el.append(go);showInfo(el);
-  map.setView([o.lat,o.lon],Math.max(map.getZoom(),9),{animate:false});
-  if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+  const r=rows[+b.dataset.i];if(r)pvOpen(st.obs.name||'選んだ地点',st.obs.lat,st.obs.lon,st.obs.h,r)});
 
 // 期間の選択肢
 {const y=new Date().getFullYear();$('per').innerHTML=`<option value="next">今日から1年間</option>`+[y,y+1,y+2].map(v=>`<option value="${v}">${v}年</option>`).join('')}
@@ -1056,7 +1054,7 @@ function spotPop(name,lat,lon,r){
   const x=TX[st.body],d=document.createElement('div');d.className='spop';
   const how=Math.abs(r.diff)<=0.27?'山頂に重なる':'山頂をかすめる';
   d.innerHTML=`<b>${esc(name)}</b><div class="ad">住所を調べています…</div><div class="tm2">${st.mode==='place'?`<b class="pd">${pDate(r.t)}</b> `:''}<span class="tag" style="background:${r.rise?x.c[0]:x.c[1]}">${r.rise?x.rise:x.set}</span> ${hm(r.t)} ごろ・${how}</div>`+(r.phase?`<div>${moonIcon(r.phase)}月齢 ${r.phase.age.toFixed(1)}・空は${sky(r.sunAlt)}</div>`:'');
-  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,cb,gmLink(lat,lon),dirLink(lat,lon));d.append(acts);
+  const cb=document.createElement('button');cb.type='button';cb.className='calb';cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー';cb.onclick=()=>calOpen(name,lat,lon,r);const acts=document.createElement('div');acts.className='acts';const pb=document.createElement('button');pb.type='button';pb.className='calb';pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方';pb.onclick=()=>pvOpen(name,lat,lon,spotH(lat,lon),r);acts.append(pb,gmLink(lat,lon),dirLink(lat,lon)); /* カレンダー登録は見え方の画面から */d.append(acts);
   // 「日付から場所を探す」では、この場所から見える日の一覧へ移れるようにする
   if(st.mode==='date'){const pb2=document.createElement('button');pb2.type='button';pb2.className='pri';pb2.textContent='この場所から見える日を表示';
     pb2.onclick=()=>{hideInfo();const si=PRE.findIndex(([,a,b])=>Math.abs(a-lat)<1e-6&&Math.abs(b-lon)<1e-6),fi=favs.findIndex(f=>Math.abs(f.lat-lat)<1e-6&&Math.abs(f.lon-lon)<1e-6);
@@ -1254,7 +1252,6 @@ function remindFav(){
   el.innerHTML='<b>🔔 お気に入りのお知らせ</b>'+ev.map(({f,fi,body,b})=>`<button type="button" data-f="${fi}" data-body="${body}">${key(b.t)===k0?'今日':'明日'} ${hm(b.t)}　${esc(f.name)}で${TX[body].name}</button>`).join('');
   el.hidden=false}
 $('remind').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;if(st.body!==b.dataset.body)$('b-'+b.dataset.body).click();pickFav(+b.dataset.f)};
-$('res').addEventListener('click',e=>{const b=e.target.closest('button.cal');if(!b||!st.obs)return;const r=rows[+b.dataset.c];if(r)calOpen(st.obs.name||'選んだ地点',st.obs.lat,st.obs.lon,r)});
 
 // ---- 見え方プレビュー：観測地点から見た富士山の形と、太陽・月の動き ----
 const PD=Math.PI/180,PA=6378137,PE2=1/298.257223563*(2-1/298.257223563),PK=.13,PR=6371000;
@@ -1295,6 +1292,7 @@ function pvOpen(name,lat,lon,h,r){
   pv.days=[-2,-1,0,1,2].map(k=>{const t0=r.t+k*step;if(k===0)return{k,t:r.t,off:0,base:true};const c=pvCross(pv.o,pv.body,ts.el,ts.az,t0,r.rise);return c?{k,...c}:{k,t:null}});
   $('pvr').value=r.rise?-600:-300;
   document.querySelectorAll('#pv .pvzoom button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z==='1.2')));
+  $('pvall').hidden=st.mode!=='place';
   pvDays();$('pv').showModal();pvDraw();
   setTimeout(()=>{if(pv)pvLens()},30);
 }
@@ -1313,6 +1311,12 @@ function pvDays(){
   else $('pvn').textContent=`この日は ${sec} ごろ、${nm}の中心が山頂の高さを通ります。そのとき${pvOffTxt(d.off,nm)==='ほぼ山頂'?'ほぼ山頂に重なります':pvOffTxt(d.off,nm)+'ずれた所'+(r.rise?'から昇ります':'に沈みます')}。`;
   $('pvdn').textContent=body==='sun'?'太陽は1日で山頂の左右に少しずつずれます。前後の日でも、ずれが太陽1個分くらいまでなら山頂の肩に重なる姿が見られます。':'月は1日で大きく動くので、前後の日はほとんど山頂から外れます。';
 }
+const pvCur=()=>{const d=pv.days.find(v=>v.k===pv.day);return d.base?pv.r:{...pv.r,t:d.t,diff:0}};
+$('pvcal').onclick=()=>{if(pv)calOpen(pv.name,pv.o.lat,pv.o.lon,pvCur())};
+$('pvall').onclick=()=>{if(!pv)return;const t=pvCur().t,d=new Date(t+9*3600000),{o}=pv;$('pv').close();
+  setDate(`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`);setMode('date');drawLines();
+  map.flyTo([o.lat,o.lon],Math.max(map.getZoom(),9),{duration:.6});
+  if(innerWidth<=860)$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})};
 $('pvdays').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||!pv)return;pv.day=+b.dataset.k;pv.c=pv.days.find(v=>v.k===pv.day).t;$('pvr').value=pv.r.rise?-600:-300;pvDays();pvDraw()});
 // レンズの目安：富士山の見えている幅・高さから、35mm判（フルサイズ）の焦点距離を出す
 function pvLens(){
