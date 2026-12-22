@@ -62,6 +62,7 @@ fun FujiApp(a: AppModel) {
             composable("pick") { PickScreen(a) { nav.popBackStack("home", false) } }
             composable("favedit") { FavEdit(a) }
             composable("map") { MapScreen(a) }
+            composable("guide") { GuideScreen(a) }
         }
     }
 }
@@ -77,7 +78,7 @@ class PageScope {
 val LocalPlainList = staticCompositionLocalOf { false }
 
 @Composable
-private fun Page(build: PageScope.() -> Unit) {
+internal fun Page(build: PageScope.() -> Unit) {
     val p = PageScope().apply(build)
     if (LocalInspectionMode.current || LocalPlainList.current) {
         // プレビューや画面の画像テストでは、ふつうの縦並びで描く（ScalingLazyColumn は最初のコマで中身を描かないため）
@@ -124,6 +125,7 @@ internal fun Home(a: AppModel, go: (String) -> Unit) {
         }
         a.message?.takeIf { !a.busy }?.let { m -> item { Text(m, color = WARN, fontSize = 12.sp, textAlign = TextAlign.Center) } }
         item { Chip(onClick = { go("list") }, label = { Text("1年間の予定") }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
+        item { Chip(onClick = { go("guide") }, label = { Text("方角と時間割") }, secondaryLabel = { Text("時計を向けて富士山頂を探す", fontSize = 11.sp) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
         item { Chip(onClick = { go("map") }, label = { Text("地図") }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
         item {
             ToggleChip(
