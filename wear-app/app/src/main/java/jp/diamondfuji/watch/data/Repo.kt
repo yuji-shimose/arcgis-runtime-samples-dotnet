@@ -124,6 +124,7 @@ object Repo {
         val r = Result(s, now, hits.map(::toEvent), sm.az, sm.dist / 1000, sight?.ok, sight?.margin)
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("result", toJson(r).toString()).apply()
         scheduleNotifications(ctx, r)
+        runCatching { scheduleFavoriteNotifications(ctx, now) }
         updateSurfaces(ctx)
         return r
     }
@@ -160,6 +161,33 @@ object Repo {
                     .setInputData(Data.Builder().putString("kind", kind).putString("body", e.body.name).putLong("t", e.t).build())
                     .build()
                 wm.enqueueUniqueWork("notify-${e.body}-$kind", ExistingWorkPolicy.REPLACE, req)
+            }
+        }
+    }
+
+    /**
+     * お気に入りの地点も、見られる日の前日19時に知らせる。
+     * 毎日の再計算（12時間ごと）で入れ直すので、3日以内の分だけ予約する
+     */
+    fun scheduleFavoriteNotifications(ctx: Context, now: Long = System.currentTimeMillis()) {
+        val wm = WorkManager.getInstance(ctx)
+        wm.cancelAllWorkByTag("fav")
+        if (!notifyOn(ctx)) return
+        val cur = spot(ctx)
+        favorites(ctx).filter { it != cur }.forEachIndexed { i, s ->
+            for (b in Body.entries) {
+                val h = FujiCalc.upcoming(s.lat, s.lon, s.h, now, b).firstOrNull() ?: continue
+                val at = Fmt.eveOf(h.time)
+                if (at <= now || at - now > 3 * 86_400_000L) continue
+                val req = OneTimeWorkRequestBuilder<NotifyWorker>()
+                    .setInitialDelay(at - now, TimeUnit.MILLISECONDS)
+                    .addTag("fav")
+                    .setInputData(
+                        Data.Builder().putString("kind", "fav").putString("body", b.name).putLong("t", h.time)
+                            .putString("spot", s.name).putBoolean("rise", h.rise).putInt("id", 100 + i * 2 + b.ordinal).build(),
+                    )
+                    .build()
+                wm.enqueueUniqueWork("notify-fav-$i-$b", ExistingWorkPolicy.REPLACE, req)
             }
         }
     }
