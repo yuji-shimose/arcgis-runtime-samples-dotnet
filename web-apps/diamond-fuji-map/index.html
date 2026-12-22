@@ -466,6 +466,17 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .nbl .dd{font-weight:700}.nbl .dd.su{color:#e03131}.nbl .dd.sa{color:#1c7ed6}
 .nbt{margin-left:8px;color:var(--ink)}
 .pvacts .calb{gap:4px}
+.pvplan{list-style:none;margin:0;padding:0;font-size:14px}
+.pvplan li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.pvplan b{flex:none;width:7.4em;font-variant-numeric:tabular-nums}
+.pvplan .ev{color:var(--top);font-weight:700}.pvplan .arr{color:var(--mute)}
+.wxr{display:flex;align-items:flex-end;gap:4px}
+.wxl{flex:none;width:4.6em;font-size:12px;color:var(--mute);align-self:center}
+.wxb{flex:1;display:grid;justify-items:center;gap:2px;min-width:0}
+.wxb i{display:block;width:70%;border-radius:3px 3px 0 0}
+.wxb small{font-size:11px;color:var(--mute)}
+.wxr+.wxr{margin-top:6px}
+.wxh .wxb.now small{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -503,6 +514,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
 <div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">ほかの場所</button></div>
+<h3 class="pvh">当日の時間割</h3><ol class="pvplan" id="pvplan"></ol>
+<h3 class="pvh">雲の予報</h3><div class="pvwx" id="pvwx"></div>
 <h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
 <h3 class="pvh">撮影の目安（フルサイズ換算）</h3><div id="pvlens" class="pvlens"></div>
 </dialog>
@@ -1479,7 +1492,35 @@ function pvDays(){
     $('pvn').textContent=`${sec.slice(0,5)} ごろ・${k<.15?'山頂に重なる':`山頂より${nm}${k.toFixed(1)}個分${dd>0?'上':'下'}`}・${dist.toFixed(0)} km 先`}
   else $('pvn').textContent=`${sec.slice(0,5)} ごろ・${pvOffTxt(d.off,nm)==='ほぼ山頂'?'山頂に重なる':pvOffTxt(d.off,nm)+'ずれる'}・${dist.toFixed(0)} km 先`;
   $('pvdn').hidden=body==='sun';$('pvdn').textContent=body==='sun'?'':'月は1日で大きく動くので、前後の日はほとんど外れます。';
+  pvPlan(d.t);pvWx(d.t);
 }
+// 当日の時間割：太陽の高さで、空が明るくなる・ブルーアワー・日の出（日の入り）・マジックアワーの時刻を出す
+function sunCross(o,t,alt,up){
+  const f=tt=>Diamond.sun(tt,o.lat,o.lon).alt-alt,S=2*60000;
+  for(let a=t-5*3600000;a<t+5*3600000;a+=S){const fa=f(a),fb=f(a+S);if(up?fa<0&&fb>=0:fa>0&&fb<=0){let lo=a,hi=a+S;for(let k=0;k<12;k++){const m=(lo+hi)/2;(up?f(m)<0:f(m)>0)?lo=m:hi=m}return hi}}
+  return null}
+function pvPlan(t){
+  const {o,body,r}=pv,x=TX[body],am=new Date(t+9*3600000).getUTCHours()<12,c=(a,u)=>sunCross(o,t,a,u),rg=(a,b)=>a&&b?`${hm(Math.min(a,b))}〜${hm(Math.max(a,b))}`:'';
+  const ev=`${r.rise?x.rise:x.set}の${x.name}`;
+  const L=am?[[c(-12,true),'空が明るくなり始める'],[c(-6,true),'ブルーアワー',rg(c(-6,true),c(-4,true))],[c(-0.27,true),'日の出（地平線）'],[c(-4,true),'マジックアワー',rg(c(-4,true),c(6,true))]]
+           :[[c(6,false),'マジックアワー',rg(c(6,false),c(-4,false))],[c(-0.27,false),'日の入り（地平線）'],[c(-4,false),'ブルーアワー',rg(c(-4,false),c(-6,false))],[c(-12,false),'暗くなる']];
+  const rows=[[t-45*60000,'着いておきたい時刻（45分前）','',' arr'],[t,ev,'',' ev'],...L].filter(a=>a[0]).sort((a,b)=>a[0]-b[0]);
+  $('pvplan').innerHTML=rows.map(([tt,lab,span,cl])=>`<li class="${(cl||'').trim()}"><b>${span||hm(tt)}</b><span>${lab}</span></li>`).join('')}
+// 雲の予報：見る場所と富士山の雲の量（1時間ごと、前後数時間）
+function pvWx(t){
+  const el=$('pvwx'),{o}=pv;
+  if(!wxIn(t)){el.innerHTML='<p class="pvn">16日先までの日に、雲の量の予報を表示します。</p>';return}
+  el.innerHTML='<p class="pvn">予報を読み込んでいます…</p>';
+  const h0=Math.floor((t-3*3600000)/3600000)*3600000,hs=Array.from({length:6},(_,i)=>h0+i*3600000);
+  wxGet([[o.lat,o.lon],[FUJI.lat,FUJI.lon]]).then(()=>{
+    if(!pv||pvCur().t!==t)return;
+    const row=(la,lo,lab)=>`<div class="wxr"><span class="wxl">${lab}</span>${hs.map(h=>{const w=wxAt(la,lo,h);if(!w)return '<span class="wxb"><i style="height:0"></i><small>－</small></span>';
+      const cc=Math.round(w.cc),col=cc<=30?'#ffd43b':cc<=70?'#adb5bd':'#495057';
+      return `<span class="wxb" title="雲の量 ${cc}%・降水確率 ${w.pp}%"><i style="height:${Math.max(4,cc*.36)}px;background:${col}"></i><small>${w.pp>=50?'☂':cc+'%'}</small></span>`}).join('')}</div>`;
+    const ok=hs.some(h=>wxAt(o.lat,o.lon,h));
+    if(!ok){el.innerHTML='<p class="pvn">予報を取得できませんでした（電波のない所では表示されません）。</p>';return}
+    const evh=Math.floor((t-h0)/3600000);
+    el.innerHTML=row(o.lat,o.lon,'見る場所')+row(FUJI.lat,FUJI.lon,'富士山')+`<div class="wxr wxh"><span class="wxl"></span>${hs.map((h,i)=>`<span class="wxb${i===evh?' now':''}"><small>${new Date(h+9*3600000).getUTCHours()}時</small></span>`).join('')}</div><p class="pvn">棒は雲の量。黄色＝晴れそう・灰色＝雲あり・濃い灰色＝くもり・☂＝雨かも</p>`})}
 const pvCur=()=>{const d=pv.days.find(v=>v.k===pv.day);return d.base?pv.r:{...pv.r,t:d.t,diff:0}};
 $('pvcal').onclick=()=>{if(pv)calOpen(pv.name,pv.o.lat,pv.o.lon,pvCur())};
 $('pvall').onclick=()=>{if(!pv)return;const t=pvCur().t,d=new Date(t+9*3600000),{o}=pv;$('pv').close();
