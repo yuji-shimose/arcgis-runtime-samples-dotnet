@@ -66,8 +66,9 @@ label.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:cente
 .dlh{font-size:16px;margin:0 0 8px}
 .dl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .dl button{width:100%;display:flex;align-items:center;gap:8px;text-align:start;min-height:44px;padding:4px 10px;font-size:15px;background:var(--bg)}
-.dl .tag{flex:none;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.dl .tag{flex:none;width:5.2em;text-align:center;color:#fff;border-radius:6px;padding:0;font-size:12px;font-weight:700}
 .dl b{flex:none;font-variant-numeric:tabular-nums}
+.dl .tag+b{width:4em;text-align:right;white-space:nowrap}
 .dl .nm{flex:1}
 .dl .ar{flex:none;color:var(--mute);font-size:20px}
 .dln{margin:0;color:var(--mute)}
@@ -1126,11 +1127,11 @@ function dayList(seen,y,m,d){
     if(!mePos)near+=navigator.geolocation?'<button type="button" id="nearloc" class="nearloc">📍 現在地を使って調べる</button>':'<p class="dln">このブラウザでは現在地を使えません。</p>';
     else if(nearBest){const b=nearBest;
       L.circleMarker([b.lat,b.lon],{pane:'top',radius:9,color:'#fff',weight:3,fillColor:'#2f9e44',fillOpacity:1,interactive:false}).addTo(nearLy);
-      near+=`<ul class="dl"><li><button type="button" id="neargo" class="nearb"><span class="tag" style="background:${col(b)}">${word(b)}</span><b>${hm(b.t)}</b><span class="nm">${b.km<.3?'今いる場所のすぐ近く':`${dirOf(mePos,[b.lat,b.lon])}へ ${kmTx(b.km)} km`}<small>線の上でいちばん近い地点（地図の緑の点）</small></span><span class="ar" aria-hidden="true">›</span></button></li></ul>`}
+      near+=`<ul class="dl"><li><button type="button" id="neargo" class="nearb"><span class="tag" style="background:${col(b)}">${word(b)}</span><b>${b.km<.3?'すぐ近く':kmTx(b.km)+' km'}</b><span class="nm">${b.km<.3?'今いる場所のすぐ近く':`いちばん近い地点（${dirOf(mePos,[b.lat,b.lon])}へ）`}<small>${hm(b.t)}</small></span><span class="ar" aria-hidden="true">›</span></button></li></ul>`}
     else near+='<p class="dln">この日は見える線がありません。</p>';
   }
   $('sum').innerHTML=near+`<h3 class="dlh">見える場所${daySeen.length?`（${daySeen.length}か所・${mePos?'近い順':'時刻順'}）`:''}</h3>`+(daySeen.length?
-    `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${kmTx(s.km)} km</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
+    `<ul class="dl">${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
     :`<p class="dln">この日に${x.name}が見える地点・お気に入りはありません。</p>`);
   const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
   if(nearBest&&$('neargo'))it.unshift({el:$('neargo').querySelector('.nm'),lat:nearBest.lat,lon:nearBest.lon,t:nearBest.t});
