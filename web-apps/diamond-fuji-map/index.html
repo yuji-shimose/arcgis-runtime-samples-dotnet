@@ -389,6 +389,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvctl b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #pvplay{min-width:48px}
 .pvn{margin:10px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+.mgrid .dim{opacity:.35}
+.mchk{margin:0 0 6px;min-height:36px}
 </style>
 </head>
 <body>
@@ -429,7 +431,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="toast" id="fmsg" role="status"></div>
 <dialog id="mcal" class="sheet" aria-labelledby="mcal-h"><div class="dh"><h2 id="mcal-h">日付を選ぶ</h2><button type="button" id="mcalx" class="x" aria-label="閉じる">×</button></div>
 <div class="mnav"><button type="button" id="mprev" aria-label="前の月">‹</button><b id="mtitle" aria-live="polite"></b><button type="button" id="mtoday" class="mtoday">今日</button><button type="button" id="mnext" aria-label="次の月">›</button></div>
-<p class="mnote" id="mnote"></p>
+<p class="mnote" id="mnote"></p><label class="chk mchk"><input type="checkbox" id="mwk">土日・祝日だけ表示</label>
 <div class="mgrid mwd" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
 <div class="mgrid" id="mgrid"></div>
 </dialog>
@@ -480,6 +482,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <select id="spot" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select>
 <label class="f" hidden>期間<select id="per"></select></label>
 <label class="f" hidden>目の高さ (m)<input type="number" id="oh" min="0" max="3700" step="0.1" value="0" inputmode="numeric"></label>
+<label class="chk"><input type="checkbox" id="wk">土日・祝日だけ表示</label>
 <label class="chk" id="flt-w"><input type="checkbox" id="flt" checked>昼間や新月前後など、月が見えにくい日を除く</label>
 </div>
 <div class="out">
@@ -699,6 +702,8 @@ $('lh').addEventListener('change',()=>{st.lh=$('lh').value;save();drawLines()});
 const step=()=>{if(playing)shift(1,()=>setTimeout(step,350))};
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'停止':'再生';step()};
 for(const b of['sun','moon'])$('b-'+b).addEventListener('change',()=>{st.body=b;save();legend();drawLines();if(st.obs)calcObs()});
+function wkSet(v){st.wk=v;save();$('wk').checked=v;$('mwk').checked=v;if(st.obs)calcObs();if(mcal.open)mDraw()}
+$('wk').addEventListener('change',()=>wkSet($('wk').checked));$('mwk').addEventListener('change',()=>wkSet($('mwk').checked));
 $('flt').addEventListener('change',()=>{st.flt=$('flt').checked;save();drawSpots();if(st.obs)calcObs()});
 
 // 観測地点
@@ -726,18 +731,20 @@ function calcObs(){
   }else{y=+per;gs=Diamond.yearFor(o.lat,o.lon,h,y,body).map(g=>g.best);label=y+'年'}
   let hidden=0;
   if(body==='moon'&&st.flt){const n=gs.length;gs=gs.filter(b=>b.phase.illum>=.05&&b.sunAlt<0);hidden=n-gs.length}
+  const all=gs;let offOnly=false;
+  if(st.wk){offOnly=true;if(per==='next'){gs=[y0,y0+1,y0+2,y0+3].flatMap(yy=>Diamond.yearFor(o.lat,o.lon,h,yy,body).map(g=>g.best)).filter(b=>b.t>=t0&&b.t<t0+3*365.25*864e5);if(body==='moon'&&st.flt)gs=gs.filter(b=>b.phase.illum>=.05&&b.sunAlt<0)}gs=gs.filter(b=>isOff(b.y,b.m,b.d))}
   rows=gs;
   // ひとことで結論：山頂が見えるか ＋ ダイヤモンド（パール）富士が見られるか
   const bn=body==='sun'?'太陽':'月',DIR=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
   const dir=DIR[Math.round(s.az/22.5)%16],see=v?v.ok:true,tight=vk==='mid';
   let cls,title,why;
   if(!see){cls='no';title='富士山頂が見えません';why=`手前の地形（富士山から ${v.at.km.toFixed(0)} km、標高 ${Math.round(v.at.z).toLocaleString('ja-JP')} m）にさえぎられます。地図の赤い点の場所です。`}
-  else if(gs.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
+  else if(all.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
   $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span><a class="vgm" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Googleマップで見る</a></p>${gs.length&&!hiddenObs?`<button type="button" class="pvb" id="pvnext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h20"/><path d="m4 19 6-9 3 4 2-2 5 7"/><circle cx="12" cy="6" r="2.2"/></svg>見え方をプレビュー<small>${gs[0].m}月${gs[0].d}日 ${hm(gs[0].t)}</small></button>`:''}${why?`<p class="vw">${why}</p>`:''}
 <details class="vmore"><summary>くわしく</summary><p>${vd}</p><p>緯度・経度：${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}<br>富士山まで ${(s.dist/1000).toFixed(1)} km・方位 ${s.az.toFixed(1)}°（${dir}）・山頂の見かけの仰角 ${s.el.toFixed(2)}°</p></details></div>`;
-  const ymd=b=>`${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}）</small>`;
+  const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
   const until=n=>n===0?'今日':n===1?'明日':'あと '+n+' 日';
   $('res').innerHTML=gs.length?(hiddenObs?'<h3 class="dlh">参考：地形がなければ見られる日</h3>':'')+`<ul class="dl dlr${hiddenObs?' dim':''}">`+gs.map((b,i)=>{const nx=i===0&&!hiddenObs&&per==='next';
@@ -745,6 +752,8 @@ function calcObs(){
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
     return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。この日に見える場所を地図で見る"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button><button type="button" class="cal" data-c="${i}" aria-label="${b.m}月${b.d}日をカレンダーに登録" title="カレンダーに登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></li>`}).join('')+'</ul>'
   :'';
+  if(offOnly&&!gs.length&&all.length&&!hiddenObs)$('res').innerHTML=`<p class="dln">これから3年間に、土日・祝日に${x.name}が見られる日はありません。「土日・祝日だけ表示」を外すと平日の日付が出ます。</p>`;
+  else if(offOnly&&gs.length)$('res').insertAdjacentHTML('afterbegin','<h3 class="dlh">土日・祝日（これから3年間）</h3>');
   if($('pvnext'))$('pvnext').onclick=()=>pvOpen(o.name||'選んだ地点',o.lat,o.lon,o.h,gs[0]);
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
 }
@@ -945,6 +954,26 @@ function dayRec(lat,lon,h,y,m,d,body){
   return r;
 }
 
+
+// ---- 祝日（内閣府の祝日法による。春分・秋分は計算式、振替休日・国民の休日を含む）----
+const holCache=new Map();
+function holidaysOf(y){
+  if(holCache.has(y))return holCache.get(y);
+  const H=new Map(),add=(m,d,n)=>H.set(m*100+d,n),nth=(m,k)=>{const w=new Date(Date.UTC(y,m-1,1)).getUTCDay();return 1+((8-w)%7)+(k-1)*7};// 第k月曜
+  add(1,1,'元日');add(1,nth(1,2),'成人の日');add(2,11,'建国記念の日');add(2,23,'天皇誕生日');
+  add(3,Math.floor(20.8431+.242194*(y-1980)-Math.floor((y-1980)/4)),'春分の日');
+  add(4,29,'昭和の日');add(5,3,'憲法記念日');add(5,4,'みどりの日');add(5,5,'こどもの日');
+  add(7,nth(7,3),'海の日');add(8,11,'山の日');add(9,nth(9,3),'敬老の日');
+  add(9,Math.floor(23.2488+.242194*(y-1980)-Math.floor((y-1980)/4)),'秋分の日');
+  add(10,nth(10,2),'スポーツの日');add(11,3,'文化の日');add(11,23,'勤労感謝の日');
+  const key=t=>{const d=new Date(t);return (d.getUTCMonth()+1)*100+d.getUTCDate()},DAY=864e5;
+  // 振替休日：祝日が日曜なら、その後の最初の平日（祝日でない日）
+  for(const k of [...H.keys()]){let t=Date.UTC(y,Math.floor(k/100)-1,k%100);if(new Date(t).getUTCDay()!==0)continue;do t+=DAY;while(H.has(key(t)));if(new Date(t).getUTCFullYear()===y)H.set(key(t),'振替休日')}
+  // 国民の休日：祝日にはさまれた平日
+  for(const k of [...H.keys()]){const t=Date.UTC(y,Math.floor(k/100)-1,k%100)+2*DAY;if(H.has(key(t))&&!H.has(key(t-DAY))&&new Date(t-DAY).getUTCDay()!==0)H.set(key(t-DAY),'国民の休日')}
+  holCache.set(y,H);return H}
+const holName=(y,m,d)=>holidaysOf(y).get(m*100+d)||'';
+const isOff=(y,m,d)=>{const w=new Date(Date.UTC(y,m-1,d)).getUTCDay();return w===0||w===6||!!holName(y,m,d)};
 // 月のカレンダー：日ごとに、見える有名な地点・お気に入りの数
 let mY=0,mM=0,mJob=0;
 const mcal=$('mcal');
@@ -957,7 +986,8 @@ function mDraw(){
   const pts=[...PRE.map(([,la,lo,h])=>[la,lo,h,false]),...favs.map(f=>[f.lat,f.lon,f.h,true])];
   const sel=$('date').value,td=today();
   const paint=done=>{$('mgrid').innerHTML='<span class="mpad"></span>'.repeat(w0)+Array.from({length:n},(_,i)=>{const d=i+1,v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,c=cnt[d],wd=(w0+i)%7;
-    return `<button type="button" data-v="${v}" class="${c?c>=4?'c3':c>=2?'c2':'c1':'c0'}${v===sel?' sel':''}${v===td?' td':''}${wd===0?' su':wd===6?' sa':''}" aria-label="${m}月${d}日、${done?(c?`見える場所 ${c}か所`:'見える場所なし'):'計算中'}${fav[d]?'、お気に入りが見える':''}"><span class="md">${d}</span><span class="mc">${done?(c?c:''):'…'}${fav[d]?'<i>★</i>':''}</span></button>`}).join('')+'<span class="mpad"></span>'.repeat(42-w0-n)};
+    const hn=holName(y,m,d),off=wd===0||wd===6||!!hn,dim=st.wk&&!off;
+    return `<button type="button" data-v="${v}" class="${dim?'c0 dim':c?c>=4?'c3':c>=2?'c2':'c1':'c0'}${v===sel?' sel':''}${v===td?' td':''}${wd===0||hn?' su':wd===6?' sa':''}"${hn?` title="${hn}"`:''} aria-label="${m}月${d}日${hn?'（'+hn+'）':''}、${done?(c?`見える場所 ${c}か所`:'見える場所なし'):'計算中'}${fav[d]?'、お気に入りが見える':''}"><span class="md">${d}</span><span class="mc">${dim?'':done?(c?c:''):'…'}${fav[d]&&!dim?'<i>★</i>':''}</span></button>`}).join('')+'<span class="mpad"></span>'.repeat(42-w0-n)};
   paint(false);
   let k=0;
   const step=()=>{if(id!==mJob||!mcal.open)return;const t0=performance.now();
@@ -1116,7 +1146,7 @@ get('data/cities.geojson').then(g=>L.geoJSON(g,{pane:'ring',pointToLayer:(f,ll)=
 
 function start(d){
   st={...st,...(d||{})};fromUrl();
-  $('date').value=st.date;dateLabel();$('lh').value='g';st.lh='g';$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;
+  $('date').value=st.date;dateLabel();$('lh').value='g';st.lh='g';$('b-'+st.body).checked=true;$('flt').checked=st.flt!==false;$('wk').checked=$('mwk').checked=!!st.wk;
   legend();setBase(st.bm||'pale');$('per').value='next';st.per='next';
   favs=lsGet();if(!favs.length&&Array.isArray(st.favs))favs=st.favs;st.favs=favs;renderFavs();
   if(st.obs){$('oh').value=st.obs.h||0;if(st.obs.si!=null)$('spot').value=String(st.obs.si);calcObs()}
