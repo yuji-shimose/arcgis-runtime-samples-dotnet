@@ -497,6 +497,8 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .lres{font-size:12px;margin-left:6px}.lres.ok{color:#2f9e44}.lres.ng{color:#c92a2a}.lres.part{color:#e67700}
 .logl .nm{flex:1;width:auto}
 .vlog{margin:6px 0 0;font-size:13px;color:#2f9e44}.vlog[hidden]{display:none}
+.pvcam{margin:8px 0 0;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}
+.pvcam a{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -537,6 +539,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">ほかの場所</button></div>
 <h3 class="pvh">当日の時間割</h3><ol class="pvplan" id="pvplan"></ol>
 <h3 class="pvh">雲の予報</h3><div class="pvwx" id="pvwx"></div>
+<p class="pvcam">今の富士山をライブカメラで見る：<a href="https://www.pref.shizuoka.jp/fujisanview/index.html" target="_blank" rel="noopener">静岡県側（県の富士山ビュー）↗</a><a href="https://live.fujigoko.tv/" target="_blank" rel="noopener">山梨県側（富士五湖TV）↗</a></p>
 <h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
 <h3 class="pvh">撮影記録</h3><div class="pvlog" id="pvlog"></div>
 <h3 class="pvh">撮影の目安（フルサイズ換算）</h3><div id="pvlens" class="pvlens"></div>
