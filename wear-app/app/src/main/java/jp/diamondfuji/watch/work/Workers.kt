@@ -13,6 +13,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import jp.diamondfuji.watch.R
 import jp.diamondfuji.watch.calc.Body
+import jp.diamondfuji.watch.data.Event
 import jp.diamondfuji.watch.data.Fmt
 import jp.diamondfuji.watch.data.Repo
 import jp.diamondfuji.watch.ui.MainActivity
@@ -34,6 +35,15 @@ class NotifyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val body = Body.valueOf(inputData.getString("body") ?: return Result.success())
         val t = inputData.getLong("t", 0)
         val kind = inputData.getString("kind")
+        if (kind == "fav") {
+            // お気に入りの地点：外されていたら出さない
+            val name = inputData.getString("spot") ?: return Result.success()
+            if (Repo.favorites(ctx).none { it.name == name }) return Result.success()
+            val rise = inputData.getBoolean("rise", true)
+            val how = Fmt.how(Event(body, t, rise, 0.0))
+            show(ctx, inputData.getInt("id", 100), "明日は${Fmt.name(body)}", "★${name}・${Fmt.hm(t)}ごろ（${how}）")
+            return Result.success()
+        }
         // 地点を変えた後の古い予約なら出さない
         val e = Repo.cached(ctx)?.events?.firstOrNull { it.body == body && it.t == t } ?: return Result.success()
         val spot = Repo.spot(ctx).name
@@ -48,7 +58,7 @@ class NotifyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
 
         fun createChannel(ctx: Context) {
             val ch = NotificationChannel(CHANNEL, "見られる日のお知らせ", NotificationManager.IMPORTANCE_HIGH)
-            ch.description = "前日の夜と30分前に知らせます"
+            ch.description = "前日の夜と30分前に知らせます（お気に入りの地点は前日の夜）"
             ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
 

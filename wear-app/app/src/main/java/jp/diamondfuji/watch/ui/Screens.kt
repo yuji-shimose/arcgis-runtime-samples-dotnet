@@ -128,7 +128,7 @@ internal fun Home(a: AppModel, go: (String) -> Unit) {
         item {
             ToggleChip(
                 checked = a.notifyOn, onCheckedChange = { a.setNotify(it) },
-                label = { Text("通知") }, secondaryLabel = { Text("前日19時と30分前", fontSize = 11.sp) },
+                label = { Text("通知") }, secondaryLabel = { Text("前日19時と30分前・★も前日", fontSize = 11.sp) },
                 toggleControl = { Switch(checked = a.notifyOn) },
                 modifier = Modifier.fillMaxWidth(),
             )

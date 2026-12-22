@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity(), AppModel {
         notifyOn = on
         Repo.setNotifyOn(this, on)
         result?.let { r -> lifecycleScope.launch(Dispatchers.Default) { Repo.scheduleNotifications(this@MainActivity, r) } }
+        lifecycleScope.launch(Dispatchers.Default) { runCatching { Repo.scheduleFavoriteNotifications(this@MainActivity) } }
         if (on && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -139,6 +140,7 @@ class MainActivity : ComponentActivity(), AppModel {
         lifecycleScope.launch {
             val s = Spot(name.trim().ifEmpty { "地点 ${favorites.size + 1}" }, lat, lon, heightAt(lat, lon, h, gps))
             favorites = Repo.addFavorite(this@MainActivity, s)
+            lifecycleScope.launch(Dispatchers.Default) { runCatching { Repo.scheduleFavoriteNotifications(this@MainActivity) } }
             choose(s)
         }
     }

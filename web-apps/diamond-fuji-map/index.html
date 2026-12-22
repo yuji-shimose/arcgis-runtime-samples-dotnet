@@ -405,6 +405,11 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvlens dl{margin:0;font-size:14px}
 .pvlens dt{color:var(--mute);margin-top:8px}.pvlens dt:first-child{margin-top:0}.pvlens dd{margin:0}.pvlens dd b{font-size:16px;margin-right:4px}.pvlens dd{font-size:13px;color:var(--mute)}.pvlens dd b{color:var(--ink)}
 .mnote2{margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+.caln{font-size:13px;color:var(--mute);line-height:1.6;margin:10px 0 0}
+.favs .favics{display:block;width:100%;margin-top:10px;font-size:13px;min-height:44px;text-align:left}
+.remind{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:light-dark(#fff4d6,#3a3112);border:1px solid #e6a700}
+.remind b{display:block;font-size:14px;margin-bottom:4px}
+.remind button{display:block;width:100%;text-align:left;margin-top:6px;font-size:14px;font-weight:700;min-height:40px}
 </style>
 </head>
 <body>
@@ -441,6 +446,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 </dialog>
 <dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
 <div class="calg"><a id="calg" class="calbtn pri" target="_blank" rel="noopener">Google カレンダーに登録</a><button type="button" id="cali" class="calbtn">その他のカレンダー（.ics ファイル）</button></div>
+<p class="caln">「その他のカレンダー」では、<b>前日の19時と30分前</b>に通知が出るようにして登録します。Google カレンダーでは、お使いのカレンダーの通知の設定（ふつうは30分前）になります。</p>
 <div class="row favdb"><button type="button" id="calx">やめる</button></div></dialog>
 <dialog id="favd" class="favd" aria-labelledby="favd-h"><form method="dialog" id="favf"><h2 id="favd-h">☆ お気に入りに登録</h2>
 <label for="fvn">名前</label><input id="fvn" placeholder="例：自宅の屋上" maxlength="40" enterkeyhint="done" autocomplete="off">
@@ -476,6 +482,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <button type="button" role="tab" id="t-date" aria-controls="p-date" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日付から場所を探す<small>この日、どこで見える？</small></button>
 <button type="button" role="tab" id="t-place" aria-controls="p-place" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>場所から日付を探す<small>ここでは、いつ見える？</small></button>
 </div>
+<div class="remind" id="remind" role="status" hidden></div>
 <section id="p-date" role="tabpanel" aria-labelledby="t-date">
 <div class="cond">
 <div class="row">
@@ -923,7 +930,8 @@ function renderFavs(){
   if(favs.length)s.options[0].insertAdjacentHTML('afterend',`<optgroup id="fvg" label="★ お気に入り">${favs.map((f,i)=>`<option value="f${i}">${esc(f.name)}</option>`).join('')}</optgroup>`);
   s.value=cur;if(s.value!==cur)s.value='';
   const fi=favIndex(st.obs);
-  $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div>`:'';
+  $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div><button type="button" class="favics" id="favics">🔔 お気に入りの見られる日を、まとめてカレンダーに登録（前日に通知）</button>`:'';
+  if(typeof remindFav==='function')setTimeout(remindFav,0);
   drawSpots();
   favUi();
 }
@@ -936,7 +944,7 @@ function favUi(){
   if(fi>=0)$('spot').value='f'+fi;
   $('favs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===fi)));
 }
-$('favs').onclick=e=>{const b=e.target.closest('button[data-f]');if(b)pickFav(+b.dataset.f)};
+$('favs').onclick=e=>{if(e.target.closest('#favics')){favIcs();return}const b=e.target.closest('button[data-f]');if(b)pickFav(+b.dataset.f)};
 const fmsg=t=>{$('fmsg').textContent=t;clearTimeout(fmsg.t);if(t)fmsg.t=setTimeout(()=>{$('fmsg').textContent=''},3500)};
 function saveFavs(){st.favs=favs;lsSet();save();renderFavs()}
 function pickFav(i){const f=favs[i];if(!f)return;closeSheet();
@@ -1200,13 +1208,39 @@ function calOpen(name,lat,lon,r){
 $('calx').onclick=()=>$('cald').close();
 $('cald').addEventListener('click',e=>{if(e.target===$('cald'))$('cald').close()});
 $('calg').addEventListener('click',()=>setTimeout(()=>$('cald').close(),100));
-$('cali').onclick=()=>{const e=calEv;if(!e)return;
-  const esc2=v=>v.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//diamond-fuji-map//JA','BEGIN:VEVENT',`UID:${e.t0}-${e.lat.toFixed(4)}-${e.lon.toFixed(4)}@diamond-fuji-map`,`DTSTAMP:${utc(Date.now())}`,
-    `DTSTART:${utc(e.t0)}`,`DTEND:${utc(e.t1)}`,`SUMMARY:${esc2(e.title)}`,`DESCRIPTION:${esc2(e.desc)}`,`LOCATION:${esc2(e.loc)}`,`GEO:${e.lat.toFixed(5)};${e.lon.toFixed(5)}`,
-    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc2(e.title)}`,'TRIGGER:-P1D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`diamond-fuji-${e.date}.ics`;document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('cald').close()};
+// .ics：1件の予定（見られる30分前から）。通知は前日19時（日本時間）と、予定の始まり＝30分前
+const icsEsc=v=>v.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
+function icsEvent(e,tEv){
+  const d=new Date(tEv+9*3600000),eve=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-1,10);
+  return ['BEGIN:VEVENT',`UID:${Math.round(e.t0)}-${e.lat.toFixed(4)}-${e.lon.toFixed(4)}@diamond-fuji-map`,`DTSTAMP:${utc(Date.now())}`,
+    `DTSTART:${utc(e.t0)}`,`DTEND:${utc(e.t1)}`,`SUMMARY:${icsEsc(e.title)}`,`DESCRIPTION:${icsEsc(e.desc)}`,`LOCATION:${icsEsc(e.loc)}`,`GEO:${e.lat.toFixed(5)};${e.lon.toFixed(5)}`,
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:明日 ${icsEsc(e.title)}`,`TRIGGER;VALUE=DATE-TIME:${utc(eve)}`,'END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:まもなく ${icsEsc(e.title)}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT']}
+function icsSave(events,file){
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//diamond-fuji-map//JA','X-WR-CALNAME:ダイヤモンド富士・パール富士',...events.flat(),'END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=file;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('cali').onclick=()=>{const e=calEv;if(!e)return;icsSave([icsEvent(e,e.t0+30*60000)],`diamond-fuji-${e.date}.ics`);$('cald').close()};
+// お気に入りで、これから1年に見られる日（ダイヤモンド富士とパール富士。月は見えにくい日を除く）
+function favEvents(days=366){
+  const now=Date.now(),out=[],y=new Date(now+9*3600000).getUTCFullYear();
+  favs.forEach((f,fi)=>{for(const body of ['sun','moon'])for(const yy of [y,y+1])for(const g of Diamond.yearFor(f.lat,f.lon,f.h,yy,body)){const b=g.best;
+    if(b.t<now-30*60000||b.t>now+days*864e5)continue;if(body==='moon'&&(b.phase.illum<.05||b.sunAlt>=0))continue;out.push({f,fi,body,b})}});
+  return out.sort((a,b)=>a.b.t-b.b.t)}
+function favIcs(){
+  const ev=favEvents();if(!ev.length){fmsg('お気に入りで、これから1年に見られる日はありません');return}
+  icsSave(ev.map(({f,body,b})=>{const x=TX[body],title=`${x.name}（${f.name}）`,link=shareUrl({place:true,lat:f.lat,lon:f.lon,h:f.h,name:f.name,date:`${b.y}-${pad(b.m)}-${pad(b.d)}`});
+    return icsEvent({title,desc:`${b.rise?x.rise:x.set} ${hm(b.t)}ごろ、${body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n${link}`,loc:`${f.lat.toFixed(5)},${f.lon.toFixed(5)}`,t0:b.t-30*60000,t1:b.t+15*60000,lat:f.lat,lon:f.lon},b.t)}),'diamond-fuji-favorites.ics');
+  fmsg(`お気に入りの ${ev.length} 件をカレンダー用のファイルにしました`)}
+// 開いたとき：今日・明日にお気に入りで見られるなら、上にお知らせを出す
+function remindFav(){
+  const el=$('remind');if(!favs.length){el.hidden=true;return}
+  const td=new Date(Date.now()+9*3600000),key=t=>new Date(t+9*3600000).toISOString().slice(0,10),k0=key(Date.now()),k1=key(Date.now()+864e5);
+  const ev=favEvents(2).filter(v=>[k0,k1].includes(key(v.b.t))&&v.b.t>Date.now()-30*60000);
+  if(!ev.length){el.hidden=true;return}
+  el.innerHTML='<b>🔔 お気に入りのお知らせ</b>'+ev.map(({f,fi,body,b})=>`<button type="button" data-f="${fi}" data-body="${body}">${key(b.t)===k0?'今日':'明日'} ${hm(b.t)}　${esc(f.name)}で${TX[body].name}</button>`).join('');
+  el.hidden=false}
+$('remind').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;if(st.body!==b.dataset.body)$('b-'+b.dataset.body).click();pickFav(+b.dataset.f)};
 $('res').addEventListener('click',e=>{const b=e.target.closest('button.cal');if(!b||!st.obs)return;const r=rows[+b.dataset.c];if(r)calOpen(st.obs.name||'選んだ地点',st.obs.lat,st.obs.lon,r)});
 
 // ---- 見え方プレビュー：観測地点から見た富士山の形と、太陽・月の動き ----
