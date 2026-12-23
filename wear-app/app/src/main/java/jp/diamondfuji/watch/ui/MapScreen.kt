@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.ui
 
+import jp.diamondfuji.watch.data.L
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -141,8 +142,8 @@ fun MapScreen(a: AppModel) {
         val px = with(LocalDensity.current) { minOf(maxWidth, maxHeight).toPx() }
         MapCanvas(cLat, cLon, px * 0.6f / (span * 2) * zoom, spot, a.result?.sightOk == false)
         Column(Modifier.align(Alignment.TopCenter).padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(spot.name, fontSize = 13.sp, color = Color.White)
-            a.result?.let { Text("方位 ${"%.1f".format(it.az)}°・${"%.0f".format(it.distKm)} km", fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
+            Text(L.spot(spot.name), fontSize = 13.sp, color = Color.White)
+            a.result?.let { Text(L.t("方位 ${"%.1f".format(it.az)}°・${"%.0f".format(it.distKm)} km", "Bearing ${"%.1f".format(it.az)}° · ${"%.0f".format(it.distKm)} km"), fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
         }
         ZoomButtons(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
             { zoom = (zoom / 1.5f).coerceAtLeast(0.3f) }, { zoom = (zoom * 1.5f).coerceAtMost(12f) })
@@ -200,13 +201,13 @@ fun PickScreen(a: AppModel, onPicked: () -> Unit) {
             Text("%.4f, %.4f".format(lat, lon), fontSize = 11.sp, color = Color.White)
             if (info != null) {
                 val (h, ok, km) = info
-                Text("標高 ${Math.round(h)} m・${"%.0f".format(km)} km", fontSize = 10.sp, color = Color.LightGray)
-                if (ok != null) Text(if (ok) "山頂が見えます" else "山頂が隠れます", fontSize = 10.sp, color = if (ok) SUN else WARN)
-            } else if (demReady) Text("標高データの範囲外", fontSize = 10.sp, color = Color.LightGray)
+                Text(L.t("標高 ${Math.round(h)} m・${"%.0f".format(km)} km", "Elev. ${Math.round(h)} m · ${"%.0f".format(km)} km"), fontSize = 10.sp, color = Color.LightGray)
+                if (ok != null) Text(if (ok) L.t("山頂が見えます", "Summit visible") else L.t("山頂が隠れます", "Summit hidden"), fontSize = 10.sp, color = if (ok) SUN else WARN)
+            } else if (demReady) Text(L.t("標高データの範囲外", "Outside elevation data"), fontSize = 10.sp, color = Color.LightGray)
         }
         // 丸い画面の端で切れないよう、−・＋は左右の真ん中に置く
         Button(onClick = { s = (s / 1.5f).coerceAtLeast(60f) }, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(ButtonDefaults.ExtraSmallButtonSize), colors = ButtonDefaults.secondaryButtonColors()) { Text("−") }
         Button(onClick = { s = (s * 1.5f).coerceAtMost(60000f) }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(ButtonDefaults.ExtraSmallButtonSize), colors = ButtonDefaults.secondaryButtonColors()) { Text("＋") }
-        CompactChip(onClick = { a.addFavoriteAt(lat, lon); onPicked() }, label = { Text("ここを登録") }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        CompactChip(onClick = { a.addFavoriteAt(lat, lon); onPicked() }, label = { Text(L.t("ここを登録", "Save here")) }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
     }
 }

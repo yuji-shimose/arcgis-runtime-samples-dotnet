@@ -10,6 +10,7 @@ import jp.diamondfuji.watch.calc.Body
 import jp.diamondfuji.watch.calc.FujiCalc
 import jp.diamondfuji.watch.calc.FujiCalcTest
 import jp.diamondfuji.watch.data.Event
+import jp.diamondfuji.watch.data.L
 import jp.diamondfuji.watch.data.Result
 import jp.diamondfuji.watch.data.SPOT_GROUPS
 import jp.diamondfuji.watch.data.Spot
@@ -44,8 +45,10 @@ class ScreenshotTest {
     }
 
     // スクロールする画面は最初の1コマでは中身を描かないので、少し時間を進めたコマを撮る
-    private fun shot(name: String, c: @Composable () -> Unit) =
+    private fun shot(name: String, en: Boolean = false, c: @Composable () -> Unit) {
+        L.force = en // 英語の画面は en = true
         paparazzi.snapshot(ComposeView(paparazzi.context).apply { setContent { CompositionLocalProvider(LocalPlainList provides true) { MaterialTheme { c() } } } }, name, 1000L)
+    }
 
     @Test fun home() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("home") { Home(m) {} } }
     @Test fun homeBlocked() { val m = Fake(result(Spot("現在地", 35.9, 138.2, 1290.6))); shot("home_blocked") { Home(m) {} } }
@@ -56,5 +59,10 @@ class ScreenshotTest {
     @Test fun pick() { FujiCalcTest.loadDem(); shot("pick") { PickScreen(Fake(result(SPOT_GROUPS[0].spots[0]))) {} } }
     @Test fun map() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("map") { MapScreen(m) } }
     @Test fun guide() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("guide") { GuideScreen(m, heading = 200f) } }
+    // 英語表示
+    @Test fun homeEn() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("home_en", en = true) { Home(m) {} } }
+    @Test fun listEn() { val m = Fake(result(SPOT_GROUPS.first { it.name.startsWith("東京の展望台") }.spots[0])); shot("list_en", en = true) { EventList(m) } }
+    @Test fun spotsEn() { shot("spots_en", en = true) { Spots(Fake(null)) {} } }
+    @Test fun guideEn() { val m = Fake(result(SPOT_GROUPS[0].spots[0])); shot("guide_en", en = true) { GuideScreen(m, heading = 200f) } }
     @Test fun mapFar() { val m = Fake(result(SPOT_GROUPS.last().spots[0])); shot("map_far") { MapScreen(m) } }
 }

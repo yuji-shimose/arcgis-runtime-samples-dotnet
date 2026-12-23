@@ -29,19 +29,19 @@ object Plan {
         fun c(a: Double) = sunCross(e.t, lat, lon, a, am)
         fun span(a: Long?, b: Long?, label: String) = if (a != null && b != null) PlanRow(minOf(a, b), maxOf(a, b), label) else null
         val rows = mutableListOf(
-            PlanRow(e.t - 45 * 60_000, null, "着く目安（45分前）"),
-            PlanRow(e.t, null, "${Fmt.how(e)}の${Fmt.short(e.body)}", main = true),
+            PlanRow(e.t - 45 * 60_000, null, L.t("着く目安（45分前）", "Arrive by (45 min before)")),
+            PlanRow(e.t, null, L.t("${Fmt.how(e)}の${Fmt.short(e.body)}", "${Fmt.short(e.body)} at ${Fmt.how(e)}"), main = true),
         )
         if (am) rows += listOfNotNull(
-            c(-12.0)?.let { PlanRow(it, null, "空が明るくなり始める") },
-            span(c(-6.0), c(-4.0), "ブルーアワー"),
-            c(-0.27)?.let { PlanRow(it, null, "日の出（地平線）") },
-            span(c(-4.0), c(6.0), "マジックアワー"),
+            c(-12.0)?.let { PlanRow(it, null, L.t("空が明るくなり始める", "Sky starts to brighten")) },
+            span(c(-6.0), c(-4.0), L.t("ブルーアワー", "Blue hour")),
+            c(-0.27)?.let { PlanRow(it, null, L.t("日の出（地平線）", "Sunrise (horizon)")) },
+            span(c(-4.0), c(6.0), L.t("マジックアワー", "Golden hour")),
         ) else rows += listOfNotNull(
-            span(c(6.0), c(-4.0), "マジックアワー"),
-            c(-0.27)?.let { PlanRow(it, null, "日の入り（地平線）") },
-            span(c(-4.0), c(-6.0), "ブルーアワー"),
-            c(-12.0)?.let { PlanRow(it, null, "暗くなる") },
+            span(c(6.0), c(-4.0), L.t("マジックアワー", "Golden hour")),
+            c(-0.27)?.let { PlanRow(it, null, L.t("日の入り（地平線）", "Sunset (horizon)")) },
+            span(c(-4.0), c(-6.0), L.t("ブルーアワー", "Blue hour")),
+            c(-12.0)?.let { PlanRow(it, null, L.t("暗くなる", "Dark")) },
         )
         return rows.sortedBy { it.start }
     }

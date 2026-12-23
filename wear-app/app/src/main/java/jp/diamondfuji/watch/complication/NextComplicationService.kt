@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.complication
 
+import jp.diamondfuji.watch.data.L
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -38,7 +39,7 @@ class NextComplicationService : SuspendingComplicationDataSourceService() {
         val icon = MonochromaticImage.Builder(
             Icon.createWithResource(this, if (e.body == Body.SUN) R.drawable.ic_fuji else R.drawable.ic_moon),
         ).build()
-        val desc = PlainComplicationText.Builder("次の${Fmt.name(e.body)}は${Fmt.date(e.t)} ${Fmt.hm(e.t)}").build()
+        val desc = PlainComplicationText.Builder(L.t("次の${Fmt.name(e.body)}は${Fmt.date(e.t)} ${Fmt.hm(e.t)}", "Next ${Fmt.name(e.body)}: ${Fmt.date(e.t)} ${Fmt.hm(e.t)}")).build()
         val tap = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(PlainComplicationText.Builder(Fmt.md(e.t)).build(), desc)
@@ -46,7 +47,7 @@ class NextComplicationService : SuspendingComplicationDataSourceService() {
                 .setMonochromaticImage(icon).setTapAction(tap).build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
                 PlainComplicationText.Builder("${Fmt.short(e.body)} ${Fmt.date(e.t)} ${Fmt.hm(e.t)}").build(), desc,
-            ).setTitle(PlainComplicationText.Builder("$spot・${Fmt.days(e.t)}").build())
+            ).setTitle(PlainComplicationText.Builder("${L.spot(spot)}${Fmt.SEP}${Fmt.days(e.t)}").build())
                 .setMonochromaticImage(icon).setTapAction(tap).build()
             else -> null
         }

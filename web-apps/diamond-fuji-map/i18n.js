@@ -64,6 +64,11 @@
     'メニューの「近くで見られる日」で、現在地から ○ km 以内で見られる日を1年分まとめて探せます。ホーム画面に追加すると、電波のない山の上でも使えます。':
       'Menu → "Nearby dates" finds every date within a set distance of you for the next year. Add the app to your Home Screen to use it offline in the mountains.',
     '撮影記録': 'Photo log',
+    'ダイヤモンド富士・パール富士': 'Diamond Fuji & Pearl Fuji', 'まもなく': 'Soon', 'リンクをコピーしました。LINE やメールに貼り付けて送れます': 'Link copied. Paste it into a message or email.',
+    'Google カレンダーに登録': 'Add to Google Calendar', 'その他のカレンダー（.ics ファイル）': 'Other calendars (.ics file)',
+    '📅 カレンダーに登録': '📅 Add to calendar', 'やめる': 'Cancel', '前日の19時と30分前': '7 pm the day before and 30 minutes before',
+    '「その他のカレンダー」では、': 'With "Other calendars", reminders are set for ',
+    'に通知が出るようにして登録します。Google カレンダーでは、お使いのカレンダーの通知の設定（ふつうは30分前）になります。': '. Google Calendar uses your own reminder setting (usually 30 minutes before).',
     '設定': 'Settings', 'ヘルプ': 'Help', '言語': 'Language',
     '1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）': 'One row per day, nearest spot (red = Sunday/holiday, blue = Saturday)',
     '新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。': 'Newest first. Tap to open that day\'s view. Saved in this browser.', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',
@@ -136,6 +141,11 @@
   const RULES = [
     [/見える場所 (\d+)か所/, (m, n) => `${n} spot${n > 1 ? 's' : ''}`], [/見える場所なし/, () => 'no spots'],
     [/・(夜|昼|薄明)$/, (m, w) => ` · ${w === '夜' ? 'night' : w === '昼' ? 'day' : 'twilight'}`],
+    [/^(日の出|日の入り|月の出|月の入り) (\d+:\d\d)ごろ、(太陽|月)の中心が富士山頂に重なります。$/, (m, e, t, b) => `${cap(EV[e])} around ${t}: the center of the ${b === '太陽' ? 'sun' : 'moon'} meets the summit of Mt. Fuji.`],
+    [/^場所：(.+)$/, (m, a) => `Location: ${a}`],
+    [/^(.+?)から見る(ダイヤモンド富士|パール富士)$/, (m, a, b) => `${BODY[b]} from ${a === 'この場所' ? 'this place' : a}`],
+    [/^(.+?)に(ダイヤモンド富士|パール富士)が見える場所$/, (m, d, b) => `Where to see ${BODY[b]} on ${d}`],
+    [/^(ダイヤモンド富士|パール富士)マップ$/, (m, b) => `${BODY[b]} Map`],
     [/^これから1年で (\d+) 日$/, (m, n) => `${n} day${n > 1 ? 's' : ''} in the next year`],
     [/^(\d+) 件の記録（見えた (\d+) 回）$/, (m, n, k) => `${n} entr${n > 1 ? 'ies' : 'y'} (seen ${k})`],
     [/^(.+?)から富士山頂$/, (m, a) => `From ${a === '現在地' ? 'your location' : a} to the summit`],
@@ -182,8 +192,8 @@
     [/あと\s?(\d+)\s?日/g, (m, n) => `in ${n} days`],
     [/月齢 ([\d.]+)/g, (m, n) => `moon age ${n}`],
     [/^(\d{4})年・今日$/, (m, y) => `${y} · today`],
-    [/(\d{4})年(\d+)月(\d+)日（([日月火水木金土])(・祝)?）/g, (m, y, mo, d, w, h) => `${wd(w)}, ${MS[mo - 1]} ${d}, ${y}${h ? ' (holiday)' : ''}`],
-    [/(\d+)月(\d+)日（([日月火水木金土])(・祝)?）/g, (m, mo, d, w, h) => `${wd(w)}, ${MS[mo - 1]} ${d}${h ? ' (holiday)' : ''}`],
+    [/(\d{4})年(\d+)月(\d+)日（([日月火水木金土])(・祝)?）/g, (m, y, mo, d, w, h, o, str) => `${wd(w)}, ${MS[mo - 1]} ${d}, ${y}${h ? ' (holiday)' : ''}` + (/\w/.test(str[o + m.length] || '') ? ' ' : '')],
+    [/(\d+)月(\d+)日（([日月火水木金土])(・祝)?）/g, (m, mo, d, w, h, o, str) => `${wd(w)}, ${MS[mo - 1]} ${d}${h ? ' (holiday)' : ''}` + (/\w/.test(str[o + m.length] || '') ? ' ' : '')],
     [/^（([日月火水木金土])(・祝)?）$/, (m, w, h) => `\uE002(${wd(w)}${h ? ', holiday' : ''})`],
     [/(\d{4})年(\d+)月(\d+)日/g, (m, y, mo, d) => `${MS[mo - 1]} ${d}, ${y}`],
     [/(\d{4})年(\d+)月/g, (m, y, mo) => `${MON[mo - 1]} ${y}`],
@@ -218,7 +228,11 @@
   const PUNCT = [[/・/g, ' · '], [/、/g, ', '], [/。/g, '. '], [/（/g, ' ('], [/）/g, ')'], [/：/g, ': '], [/〜/g, '–'], [/「/g, '"'], [/」/g, '"'], [/？/g, '?'], [/！/g, '!'], [/　/g, ' '], [/ {2,}/g, ' ']];
   const JP = /[ぁ-んァ-ヶ一-龠々]/;
 
-  // 地点名・お気に入りの名前は訳さない（いったん記号に置き換えて、最後に戻す）
+  // 有名な地点の英語名（ローマ字）。見出しでは日本語も添える
+  const NAMES_EN = {"田貫湖（湖の中心）": "Lake Tanuki (center)", "長者ヶ岳": "Mt. Chojagatake", "天子ヶ岳": "Mt. Tenshigatake", "毛無山": "Mt. Kenashi", "雨ヶ岳": "Mt. Amagatake", "竜ヶ岳": "Mt. Ryugatake", "本栖湖（湖の中心）": "Lake Motosu (center)", "道の駅 朝霧高原": "Michi-no-Eki Asagiri Kogen", "七面山": "Mt. Shichimen", "身延山": "Mt. Minobu", "高下（富士川町）": "Kooge (Fujikawa)", "塩見岳": "Mt. Shiomi", "三伏峠小屋": "Sanpuku Pass Hut", "悪沢岳（荒川東岳）": "Mt. Warusawa (Arakawa-Higashidake)", "千枚小屋": "Senmai Hut", "荒川小屋": "Arakawa Hut", "赤石岳": "Mt. Akaishi", "赤石岳避難小屋": "Akaishi Emergency Hut", "笊ヶ岳": "Mt. Zarugatake", "聖岳": "Mt. Hijiri", "聖平小屋": "Hijiridaira Hut", "光岳": "Mt. Tekari", "北岳山荘": "Kitadake Sanso Hut", "間ノ岳": "Mt. Ainodake", "農鳥小屋": "Notori Hut", "農鳥岳": "Mt. Notori", "御嶽山 剣ヶ峰": "Mt. Ontake (Kengamine)", "千畳敷（駒ヶ岳ロープウェイ）": "Senjojiki (Komagatake Ropeway)", "宝剣山荘": "Hoken Sanso Hut", "檜尾岳": "Mt. Hinokio", "熊沢岳": "Mt. Kumazawa", "空木岳": "Mt. Utsugi", "南駒ヶ岳": "Mt. Minami-Komagatake", "恵那山": "Mt. Ena", "木曽駒ヶ岳": "Mt. Kiso-Komagatake", "御在所岳（三重）": "Mt. Gozaisho (Mie)", "二見浦 夫婦岩（伊勢）": "Meoto Iwa, Futami (Ise)", "本宮山（愛知）": "Mt. Hongu (Aichi)", "朝熊山 展望台（伊勢）": "Mt. Asama Observatory (Ise)", "石巻山（豊橋）": "Mt. Ishimaki (Toyohashi)", "山中湖（湖の中心）": "Lake Yamanaka (center)", "石割山": "Mt. Ishiwari", "二十曲峠": "Nijumagari Pass", "三国山": "Mt. Mikuni", "塔ノ岳": "Mt. Tonodake", "丹沢山": "Mt. Tanzawa", "蛭ヶ岳": "Mt. Hirugatake", "鍋割山": "Mt. Nabewari", "大山": "Mt. Oyama", "檜洞丸": "Mt. Hinokiboramaru", "大室山": "Mt. Omuro", "弘法山（秦野）": "Mt. Kobo (Hadano)", "三ノ塔": "Mt. Sannoto", "権現山（丹沢）": "Mt. Gongen (Tanzawa)", "畦ヶ丸": "Mt. Azegamaru", "菰釣山": "Mt. Komotsuri", "不老山": "Mt. Furo", "座間谷戸山公園": "Zama Yatoyama Park", "高尾山 山頂": "Mt. Takao Summit", "景信山": "Mt. Kagenobu", "東京都庁 展望室": "Tokyo Metropolitan Gov. Bldg. Observatory", "スカイツリー 天望回廊": "Tokyo Skytree Tembo Galleria", "東京タワー 展望台": "Tokyo Tower Observatory", "サンシャイン60 展望台": "Sunshine 60 Observatory", "六本木ヒルズ 東京シティビュー": "Roppongi Hills Tokyo City View", "麻布台ヒルズ 展望台": "Azabudai Hills Observatory", "渋谷スカイ": "Shibuya Sky", "丸ビル 35階": "Marunouchi Bldg. 35F", "恵比寿ガーデンプレイス 展望台": "Yebisu Garden Place Observatory", "文京シビックセンター 展望台": "Bunkyo Civic Center Observatory", "練馬区役所 展望ロビー": "Nerima City Office Observation Lobby", "スカイキャロット 展望ロビー（三軒茶屋）": "Carrot Tower Observation Lobby (Sangenjaya)", "フジテレビ はちたま（お台場）": "Fuji TV Hachitama (Odaiba)", "スカイツリー イーストタワー": "Tokyo Skytree East Tower", "タワーホール船堀 展望台": "Tower Hall Funabori Observatory", "豊洲ぐるり公園": "Toyosu Gururi Park", "若洲海浜公園": "Wakasu Seaside Park", "羽田空港 第1ターミナル 展望デッキ": "Haneda Airport T1 Observation Deck", "二子玉川公園": "Futako Tamagawa Park", "多摩川浅間神社 見晴台": "Tamagawa Sengen Shrine Lookout", "自由が丘 デュ アオーネ 屋上": "Jiyugaoka Du Aone Rooftop", "経堂コルティ 屋上庭園": "Kyodo Corty Rooftop Garden", "葛西臨海公園": "Kasai Rinkai Park", "夢の島公園": "Yumenoshima Park", "お台場海浜公園": "Odaiba Seaside Park", "晴海ふ頭公園": "Harumi Futo Park", "城南島海浜公園": "Jonanjima Seaside Park", "浅間山公園（府中）": "Sengenyama Park (Fuchu)", "多摩川台公園": "Tamagawadai Park", "桜ヶ丘公園 ゆうひの丘（多摩）": "Sakuragaoka Park Yuhi-no-Oka (Tama)", "小山田緑地 みはらし広場（町田）": "Oyamada Ryokuchi Miharashi Hill (Machida)", "光町もみじ公園（国分寺）": "Hikari-cho Momiji Park (Kokubunji)", "成城 不動橋（世田谷）": "Seijo Fudo Bridge (Setagaya)", "薬師池公園（町田）": "Yakushiike Park (Machida)", "金時山": "Mt. Kintoki", "江の島": "Enoshima", "稲村ヶ崎": "Inamuragasaki", "明神ヶ岳": "Mt. Myojingatake", "吾妻山公園（二宮）": "Azumayama Park (Ninomiya)", "照ヶ崎（大磯）": "Terugasaki (Oiso)", "茅ヶ崎 サザンビーチ": "Chigasaki Southern Beach", "由比ヶ浜": "Yuigahama Beach", "湘南平": "Shonandaira", "高麗山": "Mt. Koma (Komayama)", "片瀬東浜": "Katase Higashihama Beach", "七里ヶ浜": "Shichirigahama Beach", "材木座海岸": "Zaimokuza Beach", "湘南海岸公園（藤沢）": "Shonan Kaigan Park (Fujisawa)", "茅ヶ崎 ヘッドランド": "Chigasaki Headland", "茅ヶ崎里山公園": "Chigasaki Satoyama Park", "浄明寺緑地（鎌倉）": "Jomyoji Ryokuchi (Kamakura)", "平塚海岸": "Hiratsuka Beach", "湘南銀河大橋（平塚）": "Shonan Ginga Bridge (Hiratsuka)", "大磯城山公園": "Oiso Shiroyama Park", "中井中央公園": "Nakai Chuo Park", "西平畑公園（松田）": "Nishihirabatake Park (Matsuda)", "逗子海岸": "Zushi Beach", "森戸海岸（葉山）": "Morito Beach (Hayama)", "秋谷（横須賀）": "Akiya (Yokosuka)", "大楠山": "Mt. Ogusu", "城ヶ島": "Jogashima", "長者ヶ崎": "Chojagasaki", "鷹取山（横須賀）": "Mt. Takatori (Yokosuka)", "衣笠山公園": "Kinugasayama Park", "ソレイユの丘（横須賀）": "Soleil Hill (Yokosuka)", "武山 見晴台（横須賀）": "Takeyama Lookout (Yokosuka)", "三ヶ岡山（葉山）": "Mt. Sangagaoka (Hayama)", "湘南国際村（葉山）": "Shonan Village (Hayama)", "川崎マリエン 展望室": "Kawasaki Marien Observation Room", "東扇島東公園": "Higashi-Ogishima East Park", "川崎市役所 展望ロビー": "Kawasaki City Hall Observation Lobby", "等々力緑地": "Todoroki Ryokuchi", "宿河原堰（多摩川）": "Shukugawara Weir (Tama River)", "王禅寺ふるさと公園": "Ozenji Furusato Park", "生田緑地": "Ikuta Ryokuchi", "横浜ランドマークタワー": "Yokohama Landmark Tower", "横浜マリンタワー": "Yokohama Marine Tower", "横浜ベイブリッジ スカイウォーク": "Yokohama Bay Bridge Sky Walk", "大黒ふ頭西緑地": "Daikoku Futo West Park", "港の見える丘公園": "Harbor View Park", "大さん橋": "Osanbashi Pier", "野毛山公園": "Nogeyama Park", "野島公園": "Nojima Park", "海の公園": "Umi-no-Koen Park", "臨港パーク": "Rinko Park", "三ツ池公園": "Mitsuike Park", "本牧山頂公園": "Honmoku Sancho Park", "鶴見川多目的遊水地（新横浜）": "Tsurumi River Basin (Shin-Yokohama)", "大黒大橋（鶴見区）": "Daikoku Bridge (Tsurumi)", "瀬上市民の森（栄区）": "Segami Citizens' Forest (Sakae)", "日野中央二丁目公園（港南区）": "Hino Chuo 2-chome Park (Konan)", "日野公園墓地（港南区）": "Hino Park Cemetery (Konan)", "鍛冶ヶ谷南公園（港南区）": "Kajigaya Minami Park (Konan)", "芹が谷一丁目公園（港南区）": "Serigaya 1-chome Park (Konan)", "下永谷市民の森（港南区）": "Shimonagaya Citizens' Forest (Konan)", "円海山（港南区）": "Mt. Enkai (Konan)", "俣野公園（戸塚区）": "Matano Park (Totsuka)", "平戸みはらし公園（戸塚区）": "Hirado Miharashi Park (Totsuka)", "八幡山（戸塚区吉田町）": "Mt. Hachiman (Totsuka)", "鴨池大橋（緑区）": "Kamoike Bridge (Midori)", "川和富士公園（都筑区）": "Kawawa Fuji Park (Tsuzuki)", "荒川運動公園（川口）": "Arakawa Sports Park (Kawaguchi)", "戸田橋（荒川）": "Toda Bridge (Arakawa River)", "都市農業公園（足立）": "Urban Agriculture Park (Adachi)", "小菅西公園（葛飾）": "Kosuge Nishi Park (Katsushika)", "戸定が丘歴史公園（松戸）": "Tojo-ga-oka Historical Park (Matsudo)", "古利根沼（我孫子）": "Kotone Pond (Abiko)", "玉葉橋（野田）": "Gyokuyo Bridge (Noda)", "成田山公園": "Naritasan Park", "昭和の森（千葉）": "Showa-no-Mori (Chiba)", "片貝海岸（九十九里）": "Katakai Beach (Kujukuri)", "一宮海岸": "Ichinomiya Beach", "屏風ヶ浦（銚子）": "Byobugaura Cliffs (Choshi)", "犬吠埼（銚子）": "Cape Inubo (Choshi)", "牛久沼": "Lake Ushiku", "霞ヶ浦総合公園（土浦）": "Kasumigaura Park (Tsuchiura)", "鹿島神宮": "Kashima Shrine", "香取神宮": "Katori Shrine", "刑部岬 展望館（旭）": "Cape Gyobu Observatory (Asahi)", "狭山湖": "Lake Sayama", "所沢航空記念公園": "Tokorozawa Aviation Memorial Park", "さいたま新都心": "Saitama Shintoshin", "しらこばと公園（越谷）": "Shirakobato Park (Koshigaya)", "千波湖（水戸）": "Lake Senba (Mito)", "富津岬": "Cape Futtsu", "鋸山": "Mt. Nokogiri", "北条海岸（館山）": "Hojo Beach (Tateyama)", "舞浜（浦安）": "Maihama (Urayasu)", "幕張海浜公園": "Makuhari Seaside Park", "稲毛海浜公園": "Inage Seaside Park", "千葉ポートタワー": "Chiba Port Tower", "アイ・リンクタウン 展望台（市川）": "I-Link Town Observatory (Ichikawa)", "ふなばし三番瀬海浜公園": "Funabashi Sanbanze Seaside Park", "浦安市総合公園": "Urayasu General Park", "検見川の浜": "Kemigawa Beach", "竹岡（富津）": "Takeoka (Futtsu)", "大房岬": "Cape Taibusa", "洲崎灯台": "Sunosaki Lighthouse", "海ほたる": "Umihotaru", "中の島大橋（木更津）": "Nakanoshima Bridge (Kisarazu)", "江川海岸（木更津）": "Egawa Beach (Kisarazu)", "茜浜緑道（習志野）": "Akanehama Promenade (Narashino)", "金田さざなみ公園（木更津）": "Kaneda Sazanami Park (Kisarazu)", "きみさらづタワー（太田山公園）": "Kimisarazu Tower (Otayama Park)", "元名海岸（鋸南）": "Motona Beach (Kyonan)", "岩井海岸（南房総）": "Iwai Beach (Minamiboso)", "原岡海岸（富浦）": "Haraoka Beach (Tomiura)", "城山公園（館山）": "Shiroyama Park (Tateyama)", "伊戸（館山）": "Ido (Tateyama)"};
+  window.FUJI_NAMES_EN = NAMES_EN;
+  const HEAD = '#pvt b, #geo .vp b, #cmpt b, .spop > b:first-child, #calt';
+  // 地点名・お気に入りの名前は訳さない（いったん記号に置き換えて、最後に戻す。有名な地点は英語名に）
   let names = [], namesAt = 0;
   function nameList() {
     if (Date.now() - namesAt < 3000) return names;
@@ -238,7 +252,7 @@
     if (EXACT[s] != null) { cache.set(s0, EXACT[s]); return lead + EXACT[s] + trail }
     const keep = [];
     for (const n of nameList()) if (s.includes(n)) s = s.split(n).join(`\uE000${keep.push(n) - 1}\uE001`);
-    const back = t => t.replace(/\uE000(\d+)\uE001/g, (m, i) => keep[+i]);
+    const back = t => t.replace(/\uE000(\d+)\uE001/g, (m, i) => NAMES_EN[keep[+i]] || keep[+i]);
     if (EXACT[s] != null) s = EXACT[s];
     else {
       for (const [re, f] of RULES) s = s.replace(re, (...a) => f(...a));
@@ -249,10 +263,11 @@
     }
     s = back(s).replace(/\uE002/g, ' ');
     if (cache.size > 3000) cache.clear();
-    cache.set(s0, s);
+    cache.set(s0, s); cache.set(s, s);
     return lead + s + trail;
   }
   window.trEn = tr;
+  window.trOut = t => String(t).split('\n').map(l => l.startsWith('http') ? l : tr(l)).join('\n');
 
 
   // 「このマップについて」は、英語の文章で丸ごと置き換える
@@ -272,12 +287,19 @@
 <p>Gray areas on the map are where the sun or moon never meets the summit during the year (for Pearl Fuji, within the moon's range): either the sun/moon never comes in the direction of the summit, or terrain hides it. A 1 km square is left clear if any point in it can see it. Places farther than 250 km from Mt. Fuji are not checked.</p>
 <h3>Data sources</h3>
 <p>Weather: <a href="https://open-meteo.com/">Open-Meteo</a> forecasts (up to 16 days; the coordinates of your spot and Mt. Fuji are sent).</p>
-<p>Base map: <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI tiles</a> (Geospatial Information Authority of Japan). Elevation: GSI elevation tiles. Boundaries: simplified from <a href="https://github.com/dataofjapan/land">dataofjapan/land</a> (Global Map Japan, GSI). Spot coordinates and elevations: GSI place-name search and elevation API (mountain summits and lake centers, slightly off from where you would stand). Addresses: GSI reverse geocoder. Spot names, addresses and map labels are shown in Japanese.</p>`);
+<p>Base map: <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI tiles</a> (Geospatial Information Authority of Japan). Elevation: GSI elevation tiles. Boundaries: simplified from <a href="https://github.com/dataofjapan/land">dataofjapan/land</a> (Global Map Japan, GSI). Spot coordinates and elevations: GSI place-name search and elevation API (mountain summits and lake centers, slightly off from where you would stand). Addresses: GSI reverse geocoder. Popular spots are shown with English names; addresses and map labels stay in Japanese.</p>`);
   };
 
   const ATTR = ['placeholder', 'aria-label', 'title', 'alt'];
+  // 文字のノードを訳す。見出しが有名な地点名だけなら「英語名 (日本語)」にする
+  function trText(n) {
+    const k = n.nodeValue.trim();
+    let v = tr(n.nodeValue);
+    if (NAMES_EN[k] && n.parentElement?.matches(HEAD)) { v = `${NAMES_EN[k]} (${k})`; cache.set(v, v) }
+    if (v !== n.nodeValue) n.nodeValue = v;
+  }
   function walk(root) {
-    if (root.nodeType === 3) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return }
+    if (root.nodeType === 3) { if (JP.test(root.nodeValue)) trText(root); return }
     if (root.nodeType !== 1 && root.nodeType !== 11) return;
     if (root.nodeType === 1) {
       if (root.closest?.('[data-noi18n]')) return;
@@ -287,7 +309,7 @@
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     let n;
     while ((n = w.nextNode())) {
-      if (n.nodeType === 3) { if (JP.test(n.nodeValue) && !n.parentElement?.closest('script,style,[data-noi18n],.leaflet-tile-pane')) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v } }
+      if (n.nodeType === 3) { if (JP.test(n.nodeValue) && !n.parentElement?.closest('script,style,[data-noi18n],.leaflet-tile-pane')) trText(n) }
       else for (const a of ATTR) { const v = n.getAttribute(a); if (v && JP.test(v)) { const t = tr(v); if (t !== v) n.setAttribute(a, t) } }
     }
   }

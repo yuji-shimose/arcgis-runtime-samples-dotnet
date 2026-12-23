@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.tile
 
+import jp.diamondfuji.watch.data.L
 import android.content.Context
 import androidx.concurrent.futures.SuspendToFutureAdapter
 import androidx.wear.protolayout.ActionBuilders
@@ -55,10 +56,10 @@ class NextTileService : TileService() {
                 val e = r.next(body = b)
                 val c = if (b == Body.SUN) SUN else MOON
                 col.addContent(text(ctx, Fmt.short(b), Typography.TYPOGRAPHY_CAPTION2, c))
-                if (e == null) col.addContent(text(ctx, "1年以内になし", Typography.TYPOGRAPHY_CAPTION1, WHITE))
+                if (e == null) col.addContent(text(ctx, L.t("1年以内になし", "None within a year"), Typography.TYPOGRAPHY_CAPTION1, WHITE))
                 else {
                     col.addContent(text(ctx, "${Fmt.date(e.t)} ${Fmt.hm(e.t)}", Typography.TYPOGRAPHY_TITLE3, WHITE))
-                    col.addContent(text(ctx, "${Fmt.days(e.t)}・${Fmt.how(e)}", Typography.TYPOGRAPHY_CAPTION2, GRAY))
+                    col.addContent(text(ctx, "${Fmt.days(e.t)}${Fmt.SEP}${Fmt.how(e)}", Typography.TYPOGRAPHY_CAPTION2, GRAY))
                 }
                 if (b == Body.SUN) col.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(androidx.wear.protolayout.DimensionBuilders.dp(4f)).build())
             }
@@ -72,7 +73,7 @@ class NextTileService : TileService() {
                 .addContent(col.build()).build()
             return PrimaryLayout.Builder(dp)
                 .setResponsiveContentInsetEnabled(true)
-                .setPrimaryLabelTextContent(text(ctx, r.spot.name, Typography.TYPOGRAPHY_CAPTION1, GRAY))
+                .setPrimaryLabelTextContent(text(ctx, L.spot(r.spot.name), Typography.TYPOGRAPHY_CAPTION1, GRAY))
                 .setContent(content)
                 .build()
         }
