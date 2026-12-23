@@ -27,7 +27,10 @@
 <meta name="claude:search" content="富士山の山頂に太陽が重なるダイヤモンド富士と、月が重なるパール富士が、いつどこで見られるかを計算する地図。日付を選ぶとその日に見える地点を線で描き、地名・住所の検索、緯度経度、現在地、地図のクリックで場所を指定すると、次に見られる日と1年間の日時、月齢、空の明るさを一覧にする。太陽は夕焼け色、月は夜の青で塗り分けたLeaflet地図。">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 文字の形（Webフォント）は表示を待たせずに読み込む。届くまでは端末の文字で表示する -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap"></noscript>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121416);--ink:light-dark(#1a1c1e,#eef0f2);--mute:light-dark(#5b6168,#a6adb4);
@@ -1175,10 +1178,8 @@ const spotLy=L.layerGroup().addTo(map);
 // 「日付から場所を探す」では、その日に見える撮影地・お気に入りだけを表示する
 const yrCache=new Map(),sightCache=new Map();
 function dayRec(lat,lon,h,y,m,d,body){
-  const k=[lat,lon,h,y,body].join();
-  if(!yrCache.has(k)){yrCache.set(k,Diamond.yearFor(lat,lon,h,y,body));if(yrCache.size>400)yrCache.delete(yrCache.keys().next().value)}
-  let r=null;
-  for(const g of yrCache.get(k))for(const x of g.days)if(x.y===y&&x.m===m&&x.d===d&&(!r||Math.abs(x.diff)<Math.abs(r.diff)))r=x;
+  // その日と前後の日だけ計算する（1年分を計算するより速い。結果は同じ）
+  let r=Diamond.dayFor(lat,lon,h,y,m,d,body);
   if(!r)return null;
   const sk=[lat,lon,h].join();
   if(!sightCache.has(sk))sightCache.set(sk,Diamond.sight(lat,lon,h));

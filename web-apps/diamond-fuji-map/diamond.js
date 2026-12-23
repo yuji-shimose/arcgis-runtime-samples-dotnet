@@ -94,10 +94,22 @@
     return { lon: rev(Lp + sl / 1e6), lat: sb / 1e6, r: (385000.56 + sr / 1000) * 1000 / A };
   }
   // 月の地心位置（ECEF、m）
-  function moonEcef(n) {
+  // 赤道座標（m）。計算が重いので10分ごとの値を覚えておき、その間は3次式で補う（誤差は1 m 未満）
+  function moonEqAt(n) {
     const m = moonEcl(n), eps = (23.4392911 - 0.0130042 * n / 36525) * D, L = m.lon * D, B = m.lat * D, rr = m.r * A;
     const x = rr * Math.cos(B) * Math.cos(L), y0 = rr * Math.cos(B) * Math.sin(L), z0 = rr * Math.sin(B);
-    const y = y0 * Math.cos(eps) - z0 * Math.sin(eps), z = y0 * Math.sin(eps) + z0 * Math.cos(eps);
+    return [x, y0 * Math.cos(eps) - z0 * Math.sin(eps), y0 * Math.sin(eps) + z0 * Math.cos(eps)];
+  }
+  const MSTEP = 1 / 144, mGrid = new Map();
+  const mNode = i => { let v = mGrid.get(i); if (!v) { if (mGrid.size > 20000) mGrid.clear(); v = moonEqAt(i * MSTEP); mGrid.set(i, v) } return v };
+  function moonEq(n) {
+    const u = n / MSTEP, i = Math.floor(u), f = u - i;
+    const p0 = mNode(i - 1), p1 = mNode(i), p2 = mNode(i + 1), p3 = mNode(i + 2);
+    const w0 = -f * (f - 1) * (f - 2) / 6, w1 = (f + 1) * (f - 1) * (f - 2) / 2, w2 = -(f + 1) * f * (f - 2) / 2, w3 = (f + 1) * f * (f - 1) / 6;
+    return [0, 1, 2].map(k => w0 * p0[k] + w1 * p1[k] + w2 * p2[k] + w3 * p3[k]);
+  }
+  function moonEcef(n) {
+    const [x, y, z] = moonEq(n);
     const th = gmst(n) * D;
     return [x * Math.cos(th) + y * Math.sin(th), -x * Math.sin(th) + y * Math.cos(th), z];
   }
@@ -146,8 +158,17 @@
     const f = t => w180(BODY[body](t, lat, lon, h).az - s.az);
     let a = ev.a, b = ev.b, fa = f(a), fb = f(b);
     if (fa > 0 || fb < 0) return null; // 天体の方位は時間とともに増える
-    for (let i = 0; i < 26; i++) { const m = (a + b) / 2, fm = f(m); if (fm < 0) { a = m; fa = fm } else { b = m; fb = fm } }
-    const t = (a + b) / 2, alt = BODY[body](t, lat, lon, h).alt;
+    // 方位は時刻にほぼ比例して変わるので、直線で見当をつけて挟み込む（Illinois 法。二分法より速く、精度は同じ 1 ms 以内）
+    let t = a, side = 0;
+    for (let i = 0; i < 40 && b - a > 1; i++) {
+      t = (a * fb - b * fa) / (fb - fa);
+      if (!(t > a && t < b)) t = (a + b) / 2;
+      const ft = f(t);
+      if (ft === 0) { a = b = t; break }
+      if (ft < 0) { a = t; fa = ft; if (side === -1) fb /= 2; side = -1 } else { b = t; fb = ft; if (side === 1) fa /= 2; side = 1 }
+    }
+    t = (a + b) / 2;
+    const alt = BODY[body](t, lat, lon, h).alt;
     return { t, diff: alt - s.el, el: s.el, az: s.az, dist: s.dist, rise: ev.rise };
   }
 
@@ -182,6 +203,46 @@
       if (body === 'moon') { g.best.phase = moonPhase(g.best.t); g.best.sunAlt = sun(g.best.t, lat, lon).alt }
     });
     return groups;
+  }
+
+  // ある1日だけの候補（yearFor と同じ判定を、前後の日だけ計算して行う。速い）
+  //  同じ年の中だけで前後を比べる点も yearFor と同じ
+  const dayCache = new Map();
+  function recsOn(lat, lon, h, y, m, d, body, s, rise) {
+    const k = [lat, lon, h, body, y, m, d].join();
+    let r = dayCache.get(k);
+    if (!r) {
+      r = [];
+      for (const ev of events(jst0(y, m, d), body)) {
+        if (ev.rise !== rise) continue;
+        const c = checkIn(ev, lat, lon, h, body, s);
+        if (c) r.push({ y, m, d, ...c });
+      }
+      if (dayCache.size > 30000) dayCache.clear();
+      dayCache.set(k, r);
+    }
+    return r;
+  }
+  function dayFor(lat, lon, h, y, m, d, body = 'sun', maxMoon = 1.0) {
+    const s = toSummit(lat, lon, h), rise = s.az < 180, tol = body === 'sun' ? 0.27 : maxMoon;
+    const all = [];
+    for (const k of [-1, 0, 1]) {
+      const t = new Date(Date.UTC(y, m - 1, d + k));
+      if (t.getUTCFullYear() !== y) continue;
+      for (const r of recsOn(lat, lon, h, y, t.getUTCMonth() + 1, t.getUTCDate(), body, s, rise)) all.push({ r, me: k === 0 });
+    }
+    let best = null;
+    all.forEach(({ r, me }, i) => {
+      let keep = Math.abs(r.diff) <= tol;
+      if (body === 'sun') for (const j of [i - 1, i + 1]) {
+        const o = all[j]?.r; if (!o) continue;
+        const [p, q] = j < i ? [o, r] : [r, o];
+        if (q.t - p.t < 1.5 * DAY && Math.sign(q.diff) !== Math.sign(p.diff) && Math.abs(q.diff - p.diff) < 3
+          && (j < i ? Math.abs(p.diff) >= Math.abs(q.diff) : Math.abs(p.diff) <= Math.abs(q.diff))) keep = true;
+      }
+      if (me && keep && (!best || Math.abs(r.diff) < Math.abs(best.diff))) best = r;
+    });
+    return best;
   }
 
   // 富士山から方位 brg、距離 d（m）の地点（球面近似）
@@ -259,6 +320,6 @@
     return { ok: worst.margin > 0, margin: worst.margin, ang: worst.ang, at: worst };
   }
 
-  root.Diamond = { FUJI, toSummit, sun, moon, moonPhase, events, yearFor, lineFor, jst0, setDem, demAt, sight, EYE };
+  root.Diamond = { FUJI, toSummit, sun, moon, moonPhase, events, yearFor, dayFor, lineFor, jst0, setDem, demAt, sight, EYE };
   if (typeof module !== 'undefined') module.exports = root.Diamond;
 })(typeof window !== 'undefined' ? window : globalThis);
