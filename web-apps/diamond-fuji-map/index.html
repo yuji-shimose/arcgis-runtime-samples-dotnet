@@ -10,6 +10,20 @@
 <script src="i18n.js"></script>
 <script>if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <title>ダイヤモンド富士・パール富士マップ</title>
+<meta name="description" content="ダイヤモンド富士・パール富士が、いつ・どこで見られるかを計算する地図。日付から見える場所を、場所から見える日を調べられます。見え方のプレビュー、当日の時間割、雲の予報つき。">
+<link rel="canonical" href="https://yuji-shimose.github.io/diamond-fuji-map/diamond-fuji-map/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ダイヤモンド富士・パール富士マップ">
+<meta property="og:title" content="ダイヤモンド富士・パール富士マップ">
+<meta property="og:description" content="ダイヤモンド富士・パール富士が、いつ・どこで見られるかを計算する地図。日付から見える場所を、場所から見える日を調べられます。見え方のプレビュー、当日の時間割、雲の予報つき。">
+<meta property="og:url" content="https://yuji-shimose.github.io/diamond-fuji-map/diamond-fuji-map/">
+<meta property="og:image" content="https://yuji-shimose.github.io/diamond-fuji-map/diamond-fuji-map/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="夕焼けの富士山の山頂に太陽が重なる絵と、ダイヤモンド富士・パール富士マップの文字">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="富士山の山頂に太陽が重なるダイヤモンド富士と、月が重なるパール富士が、いつどこで見られるかを計算する地図。日付を選ぶとその日に見える地点を線で描き、地名・住所の検索、緯度経度、現在地、地図のクリックで場所を指定すると、次に見られる日と1年間の日時、月齢、空の明るさを一覧にする。太陽は夕焼け色、月は夜の青で塗り分けたLeaflet地図。">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -396,6 +410,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvb{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:44px;font-weight:700}
 .pvb svg,.calb svg{width:20px;height:20px}.pvb small{font-weight:400;color:var(--mute);margin-left:4px}
 .pvt{margin:0 0 8px;font-size:14px;font-weight:700}
+.ipriv{margin:0;padding-left:1.2em;font-size:14px;line-height:1.7}.ipriv li{margin-bottom:4px}
 #pvt,#cmpt{display:grid;gap:1px}#pvt b,#cmpt b{font-size:17px;line-height:1.35}#pvt span,#cmpt span{font-size:14px;font-weight:400;color:var(--mute)}
 #cmpn{margin-top:4px}.cmpgo{margin-top:12px}
 .lsum{margin:0 0 8px;display:grid;gap:2px}.lsum b{font-size:17px}.lsum span{font-size:13px;color:var(--mute);line-height:1.6}
@@ -536,6 +551,13 @@ dialog.drawer h4{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:
 <p>山の形は国土地理院の標高データから計算しています。手前の木や建物は入っていません。レンズの焦点距離はフルサイズ（35mm判）の値です。APS-C では約 2/3、マイクロフォーサーズでは約 1/2 の数字で同じ写りになります。</p>
 <h3>グレーの地域</h3>
 <p>地図のグレーの地域は、1年を通して（パール富士は月の通り道の範囲で）山頂に太陽・月が重ならない場所です。富士山頂の方向に太陽・月が来ない場所と、手前の地形で山頂が隠れる場所が当たります。約1 km四方のマスの中に1か所でも見える地点があればグレーにしていません。富士山から250 kmより遠い所は調べていません。</p>
+<h3>プライバシー</h3>
+<p>このマップは、利用者の情報を集めていません。アクセス解析や広告もありません。</p>
+<ul class="ipriv"><li>現在地：見える日を調べたり、地図に表示したりするために、ブラウザの中だけで使います。どこにも送らず、保存もしません（「現在地の表示をやめる」で止められます）。</li>
+<li>お気に入り・撮影記録・言語などの設定：このブラウザの中（localStorage）に保存します。サーバーには送りません。</li>
+<li>天気の予報：16日先までの日の予報を表示するとき、見る場所と富士山の緯度・経度を <a href="https://open-meteo.com/">Open-Meteo</a> に送ります。</li>
+<li>住所・地名の検索：地点の住所を表示するときと地名で検索するとき、緯度・経度や検索した言葉を国土地理院に送ります。</li>
+<li>背景地図と文字の形：国土地理院の地図タイルと、Google Fonts の文字の形を読み込みます。そのとき、各サービスに IP アドレスなどが届きます。</li></ul>
 <h3>データの出典</h3>
 <p>天気の目安：<a href="https://open-meteo.com/">Open-Meteo</a> の予報（16日先まで。見る場所と富士山の座標を送って取得します）。</p>
 <p>背景地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（国土地理院）。標高：国土地理院 標高タイル。地図：<a href="https://github.com/dataofjapan/land">dataofjapan/land</a>（出典：地球地図日本・国土地理院）を簡略化。地点の座標と標高：国土地理院の地名検索・標高API（山は山頂、湖は湖の中心の位置。実際に立つ岸辺とは少しずれます）。高尾山・都庁・スカイツリー・ランドマークタワー・東京タワー・千葉ポートタワーの座標と高さ、茅ヶ崎 サザンビーチの座標は目安です。地点の住所：国土地理院 逆ジオコーダー。</p>
