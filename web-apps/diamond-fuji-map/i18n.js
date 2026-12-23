@@ -285,6 +285,13 @@
 <p>The mountain shape is computed from GSI elevation data; trees and buildings in front are not included. Focal lengths are full-frame (35 mm) values; use about 2/3 for APS-C and 1/2 for Micro Four Thirds.</p>
 <h3>Gray areas</h3>
 <p>Gray areas on the map are where the sun or moon never meets the summit during the year (for Pearl Fuji, within the moon's range): either the sun/moon never comes in the direction of the summit, or terrain hides it. A 1 km square is left clear if any point in it can see it. Places farther than 250 km from Mt. Fuji are not checked.</p>
+<h3>Privacy</h3>
+<p>This map does not collect information about you. There is no analytics or advertising.</p>
+<ul class="ipriv"><li>Your location is used only inside your browser, to find dates and show you on the map. It is never sent or stored ("Stop showing my location" turns it off).</li>
+<li>Favorites, photo log and settings such as language are saved in this browser (localStorage), not on a server.</li>
+<li>Weather: to show forecasts for dates within 16 days, the coordinates of your spot and Mt. Fuji are sent to <a href="https://open-meteo.com/">Open-Meteo</a>.</li>
+<li>Addresses and place search: coordinates and search words are sent to the Geospatial Information Authority of Japan (GSI).</li>
+<li>Base map and fonts are loaded from GSI and Google Fonts, which receive your IP address and similar request data.</li></ul>
 <h3>Data sources</h3>
 <p>Weather: <a href="https://open-meteo.com/">Open-Meteo</a> forecasts (up to 16 days; the coordinates of your spot and Mt. Fuji are sent).</p>
 <p>Base map: <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI tiles</a> (Geospatial Information Authority of Japan). Elevation: GSI elevation tiles. Boundaries: simplified from <a href="https://github.com/dataofjapan/land">dataofjapan/land</a> (Global Map Japan, GSI). Spot coordinates and elevations: GSI place-name search and elevation API (mountain summits and lake centers, slightly off from where you would stand). Addresses: GSI reverse geocoder. Popular spots are shown with English names; addresses and map labels stay in Japanese.</p>`);
