@@ -441,6 +441,7 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .vkv dt{color:var(--mute)}.vkv dd{margin:0}
 .daysum{margin-bottom:12px}
 .daysum .vw{margin-top:2px;font-size:14px;color:var(--ink)}
+.daysum .dlh{margin:10px 0 6px;font-size:14px}.daysum .dlh+.dl{margin-bottom:0}
 .daysum .vacts{display:flex;gap:6px;margin-top:8px}
 .daysum .vacts:empty{display:none}
 .daysum .vacts>*{flex:1;min-width:0;flex-direction:column!important;gap:2px!important;min-height:48px!important;font-size:12px!important;white-space:nowrap}
@@ -1291,8 +1292,10 @@ function dayList(seen,y,m,d){
   const when=[am.length?`${x.rise} ${span(am)}`:'',pm.length?`${x.set} ${span(pm)}`:''].filter(Boolean).join('・');
   const n=daySeen.length,title=n?`${n}か所で${x.name}が見られます`:dayEv.length?`有名な地点・お気に入りでは見られません`:`この日は${x.name}が見られません`;
   const sub=n?when:dayEv.length?'地図の線の上なら見られます。':'太陽（月）が富士山頂に重なる場所がありません。';
-  parkBtns($('sum')),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2"/></svg>近くで見られる日</button></div></div>`
-    +(n||nearRow?`<h3 class="dlh">見える場所（${mePos?'近い順':'時刻順'}）</h3><ul class="dl">${nearRow}${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`:'');
+  const hn=holName(y,m,d),dlabel=`${m}月${d}日（${WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}${hn?'・祝':''}）`;
+  parkBtns($('sum')),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><p class="vp"><b>${dlabel}</b>${hn?`<span>${hn}</span>`:''}</p><b class="vt">${title}</b><p class="vw">${sub}</p>`
+    +(n||nearRow?`<h3 class="dlh">見える場所（${mePos?'近い順':'時刻順'}）</h3><ul class="dl">${nearRow}${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`:'')
+    +`<div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2"/></svg>近くで見られる日</button></div></div>`;
   shareUi();
   const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
   if(nearBest&&$('neargo'))it.unshift({el:$('neargo').querySelector('.nm'),lat:nearBest.lat,lon:nearBest.lon,t:nearBest.t});
