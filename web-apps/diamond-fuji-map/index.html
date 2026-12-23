@@ -318,8 +318,10 @@ dialog.sheet[open]{animation:sheetin .2s ease-out}
 .verdict .vt{display:block;font-size:17px;line-height:1.35}
 .verdict .vacts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .verdict .vacts .calb{flex-direction:column;justify-content:center;gap:2px;margin:0;min-height:48px;padding:4px 2px;font-size:12px;line-height:1.2;white-space:nowrap;border-radius:8px}
-.verdict .vp{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;line-height:1.5}
-.verdict .vp b{font-size:16px}.verdict .vp span{font-size:13px;color:var(--mute)}
+.verdict .vp{margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;line-height:1.5}
+.verdict .vp b{font-size:18px}.verdict .vp+.vt{font-size:15px}
+.verdict .vdays .res{margin-top:8px}.verdict .vdays .res:empty{display:none}
+.verdict .vmore{margin-top:6px;border-top:1px solid var(--line)}.verdict .vp span{font-size:13px;color:var(--mute)}
 .verdict .vw{margin:4px 0 0;font-size:13px;color:var(--mute);line-height:1.6}
 .ck{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .ck li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
@@ -797,7 +799,7 @@ function legend(){
 }
 let linesBusy=false;
 function drawLines(done){
-  const id=++job;$('busy').style.display='inline';linesBusy=true;if(st.mode==='date')parkBtns(),$('sum').innerHTML='';
+  const id=++job;$('busy').style.display='inline';linesBusy=true;if(st.mode==='date')parkBtns($('sum')),$('sum').innerHTML='';
   setTimeout(()=>{
     if(id!==job)return;
     const {y,m,d}=parseDate();if(!y)return;
@@ -834,7 +836,7 @@ function drawLines(done){
       }
     }
     const wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
-    parkBtns(),$('sum').innerHTML=`${m}月${d}日（${wd}）の${x.name}：<br>`+(parts.join('<br>')||'この日は線がありません')+'<br>線上の時刻は場所によって変わります。線にカーソルを合わせると確認できます。';
+    parkBtns($('sum')),$('sum').innerHTML=`${m}月${d}日（${wd}）の${x.name}：<br>`+(parts.join('<br>')||'この日は線がありません')+'<br>線上の時刻は場所によって変わります。線にカーソルを合わせると確認できます。';
     $('busy').style.display='none';linesBusy=false;
     drawSpots();
     done&&done();
@@ -899,9 +901,10 @@ function calcObs(){
   else if(gs.length){cls='ok';title=`${x.name}が見られます`;why=(tight?'山頂はぎりぎり見える位置です。木や建物で見えないこともあります。':'')+(hidden?`月が見えにくい ${hidden} 回は除いています。`:'')}
   else{cls='mid';title=`富士山頂は見えますが、${x.name}は見られません`;
     why=hidden?'月が山頂に重なるのは、昼間や新月前後など月が見えにくい日だけです。':`ここから見た富士山は${dir}の方角で、${bn}が山頂に重なることはありません。地図のグレーの地域は1年中見られない場所です。`}
-  parkBtns(); // 書き換えで消えないよう、いったん下に戻す
-  $('geo').innerHTML=`<div class="verdict ${cls}"><b class="vt">${title}</b><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div>${why?`<p class="vw">${why}</p>`:''}<p class="vlog" hidden></p>
-<details class="vmore"><summary>見通しの断面図とくわしい数値</summary>${sightSvg(o,v)}<p class="vdx">${vd}</p><dl class="vkv"><dt>富士山まで</dt><dd>${(s.dist/1000).toFixed(1)} km</dd><dt>方角</dt><dd>${dir}（${s.az.toFixed(1)}°）</dd><dt>山頂を見上げる角度</dt><dd>${s.el.toFixed(2)}°</dd><dt>緯度・経度</dt><dd>${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</dd></dl></details></div>`;
+  parkBtns($('geo')); // 書き換えで消えないよう、いったん下に戻す
+  $('geo').after($('res')); // 日付の一覧はカードの中に入れる（書き換えの前に外へ出す）
+  $('geo').innerHTML=`<div class="verdict ${cls}"><p class="vp"><b>${esc(o.name||'地図で選んだ地点')}</b><span>富士山から ${fujiKm(o.lat,o.lon).toFixed(0)} km・地面の高さ ${Math.max(0,Math.round((+o.h||0)-Diamond.EYE)).toLocaleString('ja-JP')} m</span></p><b class="vt">${title}</b>${why?`<p class="vw">${why}</p>`:''}<p class="vlog" hidden></p><div class="vdays"></div>
+<details class="vmore"><summary>見通しの断面図とくわしい数値</summary>${sightSvg(o,v)}<p class="vdx">${vd}</p><dl class="vkv"><dt>富士山まで</dt><dd>${(s.dist/1000).toFixed(1)} km</dd><dt>方角</dt><dd>${dir}（${s.az.toFixed(1)}°）</dd><dt>山頂を見上げる角度</dt><dd>${s.el.toFixed(2)}°</dd><dt>緯度・経度</dt><dd>${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</dd></dl></details><div class="vacts"><a class="calb gmb" href="${gmUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="Googleマップで見る（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>マップ</a><a class="calb gmb" href="${dirUrl(o.lat,o.lon)}" target="_blank" rel="noopener" aria-label="ここへの道順（新しいタブ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>道順</a></div></div>`;
   const ymd=b=>{const hn=holName(b.y,b.m,b.d);return `${per==='next'&&b.y!==y0?`<small>${b.y}年</small>`:''}${b.m}月${b.d}日<small>（${WD[new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay()]}${hn?'・祝':''}）</small>`};
   const days=b=>Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(y0,now.getMonth(),now.getDate()))/864e5);
   const until=n=>n===0?'今日':n===1?'明日':'あと '+n+' 日';
@@ -910,6 +913,7 @@ function calcObs(){
     const sub=[nx?`<em>次・${until(days(b))}</em>`:'',ad>.27?'山頂をかすめる':'',b.phase?`月齢 ${b.phase.age.toFixed(0)}・${sky(b.sunAlt)}`:''].filter(Boolean).join('・');
     return `<li><button type="button" class="go${nx?' nx':''}" data-d="${b.y}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}" aria-label="${b.y}年${b.m}月${b.d}日 ${hm(b.t)} ${k}。見え方を見る" data-i="${i}"><span class="tag" style="background:${col}">${k}</span><span class="nm"><span class="dd">${ymd(b)}</span>${sub?`<small>${b.phase?moonIcon(b.phase):''}${sub}</small>`:''}</span><b>${hm(b.t)}</b><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')+'</ul>'
   :'';
+  $('geo').querySelector('.vdays')?.append($('res'));
   $('geo').querySelector('.vacts')?.prepend($('favb'),$('shareb'));
   logBadge();
   wxRows([...$('res').querySelectorAll('.dlr .go')].map((el,i)=>({el:el.querySelector('.nm'),lat:o.lat,lon:o.lon,t:gs[i].t})),$('res'));
@@ -1220,7 +1224,7 @@ function drawSpots(){
   PRE.forEach(([n,la,lo,h],i)=>{if(spotOk(i))put(spotLy,n,la,lo,h,'sp',esc(n),()=>pick(i))});
   favs.forEach((f,i)=>put(favLy,f.name,f.lat,f.lon,f.h,'fvm','★ '+esc(f.name),()=>pickFav(i)));
   // 計算中は一覧を出さない（終わったら drawLines から描き直す）
-  if(date&&y){if(linesBusy)parkBtns(),$('sum').innerHTML='';else dayList(seen,y,m,d)}
+  if(date&&y){if(linesBusy)parkBtns($('sum')),$('sum').innerHTML='';else dayList(seen,y,m,d)}
 }
 // その日に見える場所の一覧（「日付から場所を探す」の地図の下）
 
@@ -1287,7 +1291,7 @@ function dayList(seen,y,m,d){
   const when=[am.length?`${x.rise} ${span(am)}`:'',pm.length?`${x.set} ${span(pm)}`:''].filter(Boolean).join('・');
   const n=daySeen.length,title=n?`${n}か所で${x.name}が見られます`:dayEv.length?`有名な地点・お気に入りでは見られません`:`この日は${x.name}が見られません`;
   const sub=n?when:dayEv.length?'地図の線の上なら見られます。':'太陽（月）が富士山頂に重なる場所がありません。';
-  parkBtns(),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2"/></svg>近くで見られる日</button></div></div>`
+  parkBtns($('sum')),$('sum').innerHTML=`<div class="verdict ${n?'ok':'mid'} daysum"><b class="vt">${title}</b><p class="vw">${sub}</p><div class="vacts">${!mePos&&navigator.geolocation&&dayEv.length?`<button type="button" id="nearloc" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地から近い順</button>`:''}<button type="button" id="nbday" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2"/></svg>近くで見られる日</button></div></div>`
     +(n||nearRow?`<h3 class="dlh">見える場所（${mePos?'近い順':'時刻順'}）</h3><ul class="dl">${nearRow}${daySeen.map((s,i)=>`<li><button type="button" data-i="${i}"><span class="tag" style="background:${col(s.r)}">${word(s.r)}</span><b>${mePos?kmTx(s.km)+' km':hm(s.r.t)}</b><span class="nm">${s.fav?'★ ':''}${esc(s.name)}${mePos?`<small>${hm(s.r.t)}</small>`:''}</span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>`:'');
   shareUi();
   const it=[...$('sum').querySelectorAll('button[data-i]')].map(el=>{const s=daySeen[+el.dataset.i];return {el:el.querySelector('.nm'),lat:s.lat,lon:s.lon,t:s.r.t}});
@@ -1700,7 +1704,8 @@ $('shareb').onclick=async()=>{
   try{await navigator.clipboard.writeText(url);fmsg('リンクをコピーしました。LINE やメールに貼り付けて送れます')}catch(e){prompt('このリンクをコピーしてください',url)}
 };
 // 結果を書き換える前に、お気に入り・共有ボタンを下の置き場に戻す（一緒に消えないように）
-function parkBtns(){const f=$('resfoot');if($('shareb').parentElement!==f)f.append($('favb'),$('shareb'))}
+// r を書き換える前に、その中のボタンを下へ戻す（ほかのモードの結果に置いたボタンは動かさない）
+function parkBtns(r){const f=$('resfoot');if(r?r.contains($('shareb'))||r.contains($('favb')):$('shareb').parentElement!==f)f.append($('favb'),$('shareb'))}
 function shareUi(){$('shareb').hidden=st.mode==='place'&&!st.obs;
   const vd=st.mode==='date'&&$('sum').querySelector('.vacts');if(vd&&$('shareb').parentElement!==vd)vd.append($('shareb'));
   const va=st.mode==='place'&&$('geo').querySelector('.vacts');if(va&&$('shareb').parentElement!==va)va.prepend($('favb'),$('shareb'));
