@@ -533,6 +533,9 @@ dialog.phv::backdrop{background:#000}
 .phvb #phvs{margin-left:auto}
 .phvb button,.phvb .phvbtn{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
 .phvb button:disabled{opacity:.35}
+.lgio{margin-top:18px;border-top:1px solid var(--line);padding-top:2px}
+.lgimp{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.lgimp input{position:absolute;inset:0;opacity:0;cursor:pointer}.lgimp:focus-within{outline:2px solid var(--top)}
+#logio:empty{display:none}
 #pvmemo{width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .lnk{border:0;background:none;color:var(--top);text-decoration:underline;padding:0 4px;min-height:0;font-size:12px}
 .lres{font-size:12px;margin-left:6px}.lres.ok{color:#2f9e44}.lres.ng{color:#c92a2a}.lres.part{color:#e67700}
@@ -608,6 +611,8 @@ dialog.phv::backdrop{background:#000}
 <dialog id="phv" class="phv" aria-label="写真"><img id="phvi" alt=""><div class="phvb"><span id="phvc"></span><button type="button" id="phvp" aria-label="前の写真">‹</button><button type="button" id="phvn" aria-label="次の写真">›</button><a id="phvs" class="phvbtn">保存</a><button type="button" id="phvd">削除</button><button type="button" id="phvx">閉じる</button></div></dialog>
 <dialog id="logd" class="sheet" aria-labelledby="logd-h"><div class="dh"><h2 id="logd-h">撮影記録</h2><button type="button" id="logx" class="x" aria-label="閉じる">×</button></div>
 <p class="lsum" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
+<div class="lgio"><h3 class="pvh">バックアップ・機種変更</h3><p class="pvn">撮影記録・写真・お気に入りを1つのファイル（.zip）に書き出し、別の端末やブラウザで読み込めます。読み込むと、今の記録に足します（同じものは飛ばします）。</p>
+<div class="pvacts"><button type="button" id="logexp" class="calb">⬇ 書き出す</button><label class="calb lgimp"><input type="file" id="logimp" accept=".zip,application/zip">⬆ 読み込む</label></div><p class="pvn" id="logio" role="status"></p></div>
 </dialog>
 <dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
 <p class="pvt" id="cmpt"></p>
@@ -1480,14 +1485,14 @@ function pvLog(){
   el.querySelectorAll('.lgb button').forEach(b=>b.onclick=()=>put(b.dataset.v));
   $('pvmemo').onchange=()=>{if(logFind(o.lat,o.lon,day,body)>=0||$('pvmemo').value.trim())put()};
   if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){phDel(logs[j].ph||[]);logs.splice(j,1);logSave();pvLog();logBadge()}};
-  phErr='';phThumbs($('pvphs'));
+  phErr='';phThumbs($('pvphs'));if($('logd').open)logList(); // 下に開いている一覧も新しくする
   $('pvphs').onclick=e=>{const b=e.target.closest('[data-ph]');const j=logFind(o.lat,o.lon,day,body);if(b&&j>=0)phOpen(logs[j],+b.dataset.k)};
   // 写真を追加：縮小して JPEG に保存し直す（位置情報などの Exif はここで消える）
   $('pvphf')?.addEventListener('change',async e=>{
     const j0=logFind(o.lat,o.lon,day,body),fs=[...e.target.files].slice(0,PHMAX-(logs[j0]?.ph||[]).length);if(!fs.length)return;
     e.target.closest('label').textContent='保存しています…';
     const ids=[];let bad=0;
-    for(const f of fs){try{ids.push(await phPut(await phMake(f)))}catch(err){bad++}}
+    for(const f of fs){try{const m=await phMake(f);ids.push(await phPut({...m,hash:await phHash(m.full).catch(()=>null)}))}catch(err){bad++}}
     if(bad)phErr=`${bad} 枚の写真を読み込めませんでした（この端末で開けない形式の可能性があります）`;
     if(ids.length){const j=logFind(o.lat,o.lon,day,body);
       const base=j>=0?logs[j]:{name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:'',memo:$('pvmemo').value.trim()};
@@ -1548,6 +1553,63 @@ function logList(){
   phThumbs($('logl'))}
 $('logl').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;const l=logs[+b.dataset.i];if(!l)return;
   const pb=st.body;st.body=l.body;pvOpen(l.name,l.lat,l.lon,l.h,{t:l.t,rise:l.rise,diff:l.diff,y:+l.day.slice(0,4),m:+l.day.slice(5,7),d:+l.day.slice(8)});st.body=pb});
+// ---- 書き出し・読み込み：records.json と photos/*.jpg を入れた .zip（無圧縮） ----
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return ~c>>>0};
+function zipMake(files){ // files: [{name, data:Uint8Array}]
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const dt=new Date(),dosT=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dosD=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  for(const f of files){const nm=enc.encode(f.name),c=crc32(f.data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dosT,true);h.setUint16(12,dosD,true);
+    h.setUint32(14,c,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h,nm,f.data);
+    const d=new DataView(new ArrayBuffer(46));d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint16(10,0,true);
+    d.setUint16(12,dosT,true);d.setUint16(14,dosD,true);d.setUint32(16,c,true);d.setUint32(20,f.data.length,true);d.setUint32(24,f.data.length,true);d.setUint16(28,nm.length,true);d.setUint32(42,off,true);
+    cen.push(d,nm);off+=30+nm.length+f.data.length}
+  const cs=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'})}
+async function zipRead(buf){ // 無圧縮と deflate に対応
+  const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder(),out={};let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw 0;
+  let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+  for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)throw 0;
+    const m=v.getUint16(p+10,true),cl=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl2=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl)),ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.slice(ds,ds+cl);
+    if(m===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(m!==0)throw 0;
+    out[name]=data;p+=46+nl+xl+cl2}
+  return out}
+const phHash=async b=>{const d=new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()));return [...d.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+$('logexp').onclick=async()=>{const io=$('logio');io.textContent='書き出しています…';
+  try{const files=[],recs=[];let np=0;
+    for(const l of logs){const ph=[];for(const id of l.ph||[]){const r=await phGet(id).catch(()=>null);if(!r)continue;
+        const f=`photos/${l.day}-${++np}.jpg`;files.push({name:f,data:new Uint8Array(await r.full.arrayBuffer())});ph.push({file:f,shot:r.shot??null})}
+      const {ph:_,...rest}=l;recs.push({...rest,photos:ph})}
+    const json={app:'diamond-fuji-map',version:1,exported:new Date().toISOString(),logs:recs,favorites:favs};
+    files.unshift({name:'records.json',data:new TextEncoder().encode(JSON.stringify(json,null,1))});
+    const blob=zipMake(files),a=document.createElement('a'),d=new Date();
+    a.href=URL.createObjectURL(blob);a.download=`diamond-fuji-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.zip`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    io.textContent=`${recs.length} 件の記録・${np} 枚の写真・${favs.length} 件のお気に入りを書き出しました（${(blob.size/1048576).toFixed(1)} MB）`}
+  catch(err){io.textContent='書き出せませんでした'}};
+$('logimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const io=$('logio');io.textContent='読み込んでいます…';
+  try{const z=await zipRead(await f.arrayBuffer()),j=JSON.parse(new TextDecoder().decode(z['records.json']||new Uint8Array()));
+    if(j.app!=='diamond-fuji-map'||!Array.isArray(j.logs))throw 0;
+    // 今ある写真の指紋（同じ写真を二重に入れない）
+    const have=new Set();for(const l of logs)for(const id of l.ph||[]){const r=await phGet(id).catch(()=>null);if(r)have.add(r.hash||(r.hash=await phHash(r.full)))}
+    let nl=0,np=0,nf=0;
+    for(const x of j.logs){if(typeof x.lat!=='number'||typeof x.lon!=='number'||!/^\d{4}-\d\d-\d\d$/.test(x.day||''))continue;
+      const ids=[];
+      for(const ph of x.photos||[]){const d=z[ph.file];if(!d)continue;const blob=new Blob([d],{type:'image/jpeg'}),h=await phHash(blob);if(have.has(h))continue;
+        try{const m=await phMake(blob);ids.push(await phPut({...m,full:blob,shot:ph.shot??m.shot,hash:h}));have.add(h);np++}catch(err){}}
+      const {photos,...rest}=x,i=logFind(x.lat,x.lon,x.day,x.body);
+      if(i>=0){const l=logs[i];l.res=l.res||rest.res||'';l.memo=l.memo||rest.memo||'';l.ph=[...(l.ph||[]),...ids].slice(0,PHMAX*2)}
+      else{logs.push({...rest,res:rest.res||'',memo:rest.memo||'',ph:ids});nl++}}
+    if(Array.isArray(j.favorites))for(const fv of j.favorites){if(typeof fv?.lat==='number'&&typeof fv?.lon==='number'&&favIndex(fv)<0){favs.push({name:String(fv.name||''),lat:fv.lat,lon:fv.lon,h:+fv.h||0});nf++}}
+    logSave();if(nf){lsSet();renderFavs();drawSpots();favUi()}
+    navigator.storage?.persist?.().catch(()=>{});logList();logBadge();
+    io.textContent=`${nl} 件の記録・${np} 枚の写真・${nf} 件のお気に入りを読み込みました（同じものは飛ばしました）`}
+  catch(err){io.textContent='読み込めませんでした（このマップで書き出した .zip を選んでください）'}};
 $('logb').onclick=logOpen;$('logx').onclick=()=>$('logd').close();
 // 「場所から日付を探す」の結果カードに、その地点の記録の数を出す
 function logBadge(){const el=$('geo').querySelector('.vlog');if(!el||!st.obs)return;
