@@ -63,7 +63,10 @@
       'Tap a date in the list or "View" on a spot to see Mt. Fuji and the sun (moon) from there, the day\'s timeline, cloud forecast, compass and lens guide. You can add it to your calendar here too.',
     'メニューの「近くで見られる日」で、現在地から ○ km 以内で見られる日を1年分まとめて探せます。ホーム画面に追加すると、電波のない山の上でも使えます。':
       'Menu → "Nearby dates" finds every date within a set distance of you for the next year. Add the app to your Home Screen to use it offline in the mountains.',
-    '撮影記録': 'Photo log', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',
+    '撮影記録': 'Photo log',
+    '設定': 'Settings', 'ヘルプ': 'Help', '言語': 'Language',
+    '1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）': 'One row per day, nearest spot (red = Sunday/holiday, blue = Saturday)',
+    '新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。': 'Newest first. Tap to open that day\'s view. Saved in this browser.', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',
     '撮影の目安（フルサイズ換算）': 'Lens guide (full-frame equivalent)',
     '見え方プレビュー': 'View preview', '近くで見られる日': 'Nearby dates', '現在地から近い順': 'Nearest first',
     '見通しの断面図とくわしい数値': 'Line-of-sight profile & details',
@@ -133,6 +136,10 @@
   const RULES = [
     [/見える場所 (\d+)か所/, (m, n) => `${n} spot${n > 1 ? 's' : ''}`], [/見える場所なし/, () => 'no spots'],
     [/・(夜|昼|薄明)$/, (m, w) => ` · ${w === '夜' ? 'night' : w === '昼' ? 'day' : 'twilight'}`],
+    [/^これから1年で (\d+) 日$/, (m, n) => `${n} day${n > 1 ? 's' : ''} in the next year`],
+    [/^(\d+) 件の記録（見えた (\d+) 回）$/, (m, n, k) => `${n} entr${n > 1 ? 'ies' : 'y'} (seen ${k})`],
+    [/^(.+?)から富士山頂$/, (m, a) => `From ${a === '現在地' ? 'your location' : a} to the summit`],
+    [/^(.+?) (\d+:\d\d) ごろ、(太陽|月)がこの方角の山頂に重なります$/, (m, d, t, b) => `${d} around ${t}: the ${b === '太陽' ? 'sun' : 'moon'} meets the summit in this direction`],
     [/^(\d+)か所で(ダイヤモンド富士|パール富士)が見られます$/, (m, n, b) => `${BODY[b]} is visible from ${n} spot${n > 1 ? 's' : ''}`],
     [/^(ダイヤモンド富士|パール富士)が見られます$/, (m, b) => `${BODY[b]} is visible here`],
     [/^富士山頂は見えますが、(ダイヤモンド富士|パール富士)は見られません$/, (m, b) => `Mt. Fuji is visible, but not ${BODY[b]}`],
