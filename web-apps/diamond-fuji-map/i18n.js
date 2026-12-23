@@ -81,6 +81,7 @@
     '撮影時刻の分かる写真（計算の時刻の前後2時間）がまだありません。': 'No photos with a capture time (within 2 hours of the calculated time) yet.',
     '日付・地点': 'Date / place', '計算': 'Calc.', '撮影': 'Photo', '差': 'Diff.',
     '次に見える日を計算しています…': 'Finding the next date…', '手前の地形で山頂が隠れるため、見られません': 'Not visible: terrain hides the summit', 'これから1年は見られません': 'Not visible in the coming year',
+    '次にここで見られる日': 'Next date here', 'これから1年は、ここでは見られません': 'Not visible here in the coming year',
     '設定': 'Settings', 'ヘルプ': 'Help', '言語': 'Language',
     '1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）': 'One row per day, nearest spot (red = Sunday/holiday, blue = Saturday)',
     '新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。': 'Newest first. Tap to open that day\'s view. Saved in this browser.', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',

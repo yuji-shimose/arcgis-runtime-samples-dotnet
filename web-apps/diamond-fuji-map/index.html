@@ -556,6 +556,9 @@ dialog.phv::backdrop{background:#000}
 .lgsp button{width:100%;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:0 8px;text-align:start;padding:8px 10px;min-height:44px;background:var(--bg)}
 .lgsp button .rbar{grid-column:1/3}.lgsp button .ar{grid-row:1/3;grid-column:3;color:var(--mute);font-size:20px}
 .lgsp .nm small{display:block;font-size:12px;color:var(--mute)}
+.lgsp .lgsn{grid-column:1/3;margin-top:4px}.lgsn:empty{display:none}
+.lgnx{margin-top:10px}.lgnx>b{display:block;font-size:13px;margin-bottom:4px}
+#pvnext{width:100%;display:grid;text-align:start;padding:8px 12px;font-size:13px}
 .lgmo{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:120px;align-items:end;margin-top:4px}
 .lgmo>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .lgmo .bar{display:flex;flex-direction:column;width:70%;min-height:0;border-radius:3px 3px 0 0;overflow:hidden}.lgmo .bar i{display:block;width:100%}
@@ -1463,21 +1466,24 @@ function icsSave(events,file){
 $('cali').onclick=()=>{const e=calEv;if(!e)return;icsSave([icsEvent(e,e.t0+30*60000)],`diamond-fuji-${e.date}.ics`);$('cald').close()};
 // お気に入りごとに、次に見える日（ダイヤモンド富士・パール富士それぞれ）。1地点ずつ、画面を止めないように計算する
 let fnJob=0;
+// ある地点で、時刻 after より後に次に見える日（1年以内）
+//  見られる期間（数日続く）ごとに、いちばん良い日（場所の画面の一覧と同じ日）。過ぎていれば、残りの日でいちばん良い日。月は細すぎる日・昼間を除く
+function nextOf(lat,lon,h,body,after=Date.now()-30*60000){
+  const y=new Date(after+9*3600000).getUTCFullYear();
+  for(const yy of [y,y+1])for(const g of yrGet(lat,lon,h,yy,body)){
+    const ds=g.days.filter(d=>d.t>after&&d.t<=after+366*864e5&&(body==='sun'||(()=>{const ph=Diamond.moonPhase(d.t);return ph.illum>=.05&&Diamond.sun(d.t,lat,lon).alt<0})()));
+    if(ds.length)return ds.includes(g.best)?g.best:ds.reduce((a,b)=>Math.abs(a.diff)<=Math.abs(b.diff)?a:b)}
+  return null}
 function favNextOf(f){
-  const now=Date.now(),y=new Date(now+9*3600000).getUTCFullYear(),out={};
   if(Diamond.sight(f.lat,f.lon,f.h)?.ok===false)return {hidden:true};
-  for(const body of ['sun','moon'])for(const yy of [y,y+1]){if(out[body])break;
-    // 見られる期間（数日続く）ごとに、いちばん良い日（場所の画面の一覧と同じ日）。過ぎていれば、残りの日でいちばん良い日
-    for(const g of yrGet(f.lat,f.lon,f.h,yy,body)){
-      const ds=g.days.filter(d=>d.t>=now-30*60000&&d.t<=now+366*864e5&&(body==='sun'||(()=>{const ph=Diamond.moonPhase(d.t);return ph.illum>=.05&&Diamond.sun(d.t,f.lat,f.lon).alt<0})()));
-      if(!ds.length)continue;
-      out[body]=ds.includes(g.best)?g.best:ds.reduce((a,b)=>Math.abs(a.diff)<=Math.abs(b.diff)?a:b);break}}
+  const out={};for(const body of ['sun','moon']){const b=nextOf(f.lat,f.lon,f.h,body);if(b)out[body]=b}
   return out}
+// 次に見える日の1行（☀ 日付 日の入り 16:11 あと ○ 日）
+function nextRow(b,body){const x=TX[body],j=new Date(Date.now()+9*3600000),td=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-9*3600000,n=Math.round((Date.UTC(b.y,b.m-1,b.d)-9*3600000-td)/864e5);
+  return `<span class="fvr"><i style="color:${x.c[b.rise?0:1]}">${body==='sun'?'☀':'☾'}</i><span>${b.y!==new Date(Date.now()+9*3600000).getUTCFullYear()?b.y+'年':''}${pDate(b.t)}</span><span>${b.rise?x.rise:x.set} ${hm(b.t)}</span><b>${n<=0?'今日':n===1?'明日':`あと ${n} 日`}</b></span>`}
 function favNext(){const id=++fnJob;let i=0;
   const step=()=>{if(id!==fnJob||i>=favs.length)return;const k=i++,f=favs[k],el=$('favs').querySelector(`[data-fn="${k}"]`);
-    if(el){const r=favNextOf(f),td=Date.parse(today()+'T00:00:00+09:00');
-      const row=body=>{const b=r[body];if(!b)return '';const x=TX[body],n=Math.round((Date.UTC(b.y,b.m-1,b.d)-9*3600000-td)/864e5);
-        return `<span class="fvr"><i style="color:${x.c[b.rise?0:1]}">${body==='sun'?'☀':'☾'}</i><span>${b.y!==new Date(Date.now()+9*3600000).getUTCFullYear()?b.y+'年':''}${pDate(b.t)}</span><span>${b.rise?x.rise:x.set} ${hm(b.t)}</span><b>${n<=0?'今日':n===1?'明日':`あと ${n} 日`}</b></span>`};
+    if(el){const r=favNextOf(f),row=body=>r[body]?nextRow(r[body],body):'';
       el.innerHTML=r.hidden?'<small>手前の地形で山頂が隠れるため、見られません</small>':(row('sun')+row('moon'))||'<small>これから1年は見られません</small>'}
     setTimeout(step,0)};
   step()}
@@ -1531,6 +1537,10 @@ function pvLog(){
   const put=res=>{const memo=$('pvmemo').value.trim(),j=logFind(o.lat,o.lon,day,body);
     const rec={name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:res||logs[j]?.res||'',memo,ph:logs[j]?.ph||[],at:Date.now()};
     if(j>=0)logs[j]=rec;else logs.push(rec);logSave();pvLog();logBadge()};
+  // 記録したら、次にここで見られる日（この日より後）を出す。押すとその日の見え方に移る
+  if(l){const nx=nextOf(o.lat,o.lon,o.h,body,Math.max(Date.now()-30*60000,Date.parse(day+'T24:00:00+09:00')));
+    el.insertAdjacentHTML('beforeend',nx?`<div class="lgnx"><b>次にここで見られる日</b><button type="button" id="pvnext" class="fvn">${nextRow(nx,body)}</button></div>`:'<p class="pvn lgnx">これから1年は、ここでは見られません</p>');
+    if(nx)$('pvnext').onclick=()=>{const pb=st.body;st.body=body;$('pv').close();pvOpen(name,o.lat,o.lon,o.h,nx);st.body=pb}}
   el.querySelectorAll('.lgb button').forEach(b=>b.onclick=()=>put(b.dataset.v));
   $('pvmemo').onchange=()=>{if(logFind(o.lat,o.lon,day,body)>=0||$('pvmemo').value.trim())put()};
   if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){phDel(logs[j].ph||[]);logs.splice(j,1);logSave();pvLog();logBadge()}};
@@ -1615,9 +1625,15 @@ async function logSum(){const el=$('lgs');
   el.innerHTML=`<p class="lsum"><b>見えた ${all.ok} 回・少し ${all.part} 回・見えなかった ${all.ng} 回</b><span>${logs.length} 回のうち${done?`、結果を付けた ${done} 回の ${Math.round(all.ok/done*100)}% で見えました`:'、まだ結果を付けていません'}</span></p>${rbar(all)}
 <p class="lgleg">${['ok','part','ng',''].map(k=>`<span><i style="background:${RC[k]}"></i>${RES[k]}</span>`).join('')}</p>
 ${bod.length>1?`<h3 class="pvh">天体別</h3><ul class="lgsl">${bod.map(x=>`<li><span class="nm">${TX[x.b].name}</span><span class="ct">${x.n} 回</span>${rbar(x.c)}</li>`).join('')}</ul>`:''}
-<h3 class="pvh">地点別</h3><ul class="lgsl lgsp">${sps.map((g,i)=>`<li><button type="button" data-s="${i}"><span class="nm">${esc(g.name)}<small>最後：${pDate(g.last)}</small></span><span class="ct">${g.n} 回</span>${rbar(g.c)}<span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>
+<h3 class="pvh">地点別</h3><ul class="lgsl lgsp">${sps.map((g,i)=>`<li><button type="button" data-s="${i}"><span class="nm">${esc(g.name)}<small>最後：${pDate(g.last)}</small></span><span class="ct">${g.n} 回</span>${rbar(g.c)}<span class="fvn lgsn" data-sn="${i}"></span><span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>
 <h3 class="pvh">月別</h3><div class="lgmo" role="img" aria-label="月ごとの記録の数">${mo.map((c,i)=>{const t=c.ok+c.part+c.ng+c[''];return `<div><span class="bar" style="height:${Math.round(t/mx*100)}%">${['',`ng`,'part','ok'].map(k=>c[k]?`<i style="flex:${c[k]};background:${RC[k]}"></i>`:'').join('')}</span><b>${t||''}</b><small>${i+1}月</small></div>`}).join('')}</div>
 <h3 class="pvh">写真の撮影時刻と計算の時刻</h3><div id="lgdt"><p class="pvn">写真を調べています…</p></div>`;
+  // 地点ごとに、記録した天体の次に見える日（1地点ずつ後から計算）
+  {let i=0;const step=()=>{if(lgT!=='sum'||!$('logd').open||i>=sps.length)return;const k=i++,g=sps[k],c=el.querySelector(`[data-sn="${k}"]`);
+    if(c){const bs=[...new Set(logs.filter(l=>`${l.lat.toFixed(3)},${l.lon.toFixed(3)}`===`${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).map(l=>l.body))];
+      const h=logs.find(l=>l.lat===g.lat&&l.lon===g.lon)?.h??0;
+      c.innerHTML=bs.map(b=>{const nx=nextOf(g.lat,g.lon,h,b);return nx?nextRow(nx,b):''}).join('')||'<small>これから1年は見られません</small>'}
+    setTimeout(step,0)};setTimeout(step,0)}
   el.querySelector('.lgsp').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const g=sps[+b.dataset.s];$('logd').close();goPlace(g.lat,g.lon,g.name)};
   // 写真の撮影時刻（Exif）と計算の時刻のずれ。記録ごとに、計算の時刻にいちばん近い写真で比べる
   const rows=[];
