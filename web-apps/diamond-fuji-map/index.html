@@ -396,6 +396,9 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvb{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:44px;font-weight:700}
 .pvb svg,.calb svg{width:20px;height:20px}.pvb small{font-weight:400;color:var(--mute);margin-left:4px}
 .pvt{margin:0 0 8px;font-size:14px;font-weight:700}
+#pvt{display:grid;gap:1px}#pvt b{font-size:17px;line-height:1.35}#pvt span{font-size:14px;color:var(--mute)}
+#pv .pvph{margin:16px 0 0}#pv .pvph+.pvacts{margin-top:8px}
+#pv .pvacts{gap:6px}#pv .pvacts .calb{flex-direction:column;gap:2px;min-height:48px;padding:4px 2px;font-size:12px;font-weight:400;white-space:nowrap;border-radius:8px}#pv .pvacts .calb svg{width:20px;height:20px}
 .pvwrap{position:relative}
 #pvsvg{display:block;width:100%;height:auto;border-radius:10px}
 .pvzoom{position:absolute;top:6px;right:6px;display:flex;gap:4px}
@@ -540,14 +543,14 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="pvwrap"><svg id="pvsvg" viewBox="0 0 340 210" role="img" aria-label="富士山と太陽の見え方"></svg><div class="pvzoom" role="group" aria-label="拡大"><button type="button" data-z="1.2" aria-pressed="true">寄る</button><button type="button" data-z="5" aria-pressed="false">広く</button></div></div>
 <div class="pvctl"><button type="button" id="pvplay" class="pri" aria-label="再生">▶</button><input type="range" id="pvr" min="-1200" max="900" step="10" value="-300" aria-label="時刻"><b id="pvtime"></b></div>
 <p class="pvn" id="pvn"></p>
-<p class="pvph" id="pvph"></p>
-<div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る">ほかの場所</button></div>
+<h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
 <h3 class="pvh">当日の時間割</h3><ol class="pvplan" id="pvplan"></ol>
 <h3 class="pvh">雲の予報</h3><div class="pvwx" id="pvwx"></div>
 <p class="pvcam">今の富士山をライブカメラで見る：<a href="https://www.pref.shizuoka.jp/fujisanview/index.html" target="_blank" rel="noopener">静岡県側（県の富士山ビュー）↗</a><a href="https://live.fujigoko.tv/" target="_blank" rel="noopener">山梨県側（富士五湖TV）↗</a></p>
-<h3 class="pvh">前後の日のずれ</h3><div class="pvdays" id="pvdays" role="group" aria-label="日を選ぶ"></div><p class="pvn" id="pvdn" hidden></p>
-<h3 class="pvh">撮影記録</h3><div class="pvlog" id="pvlog"></div>
 <h3 class="pvh">撮影の目安（フルサイズ換算）</h3><div id="pvlens" class="pvlens"></div>
+<h3 class="pvh">撮影記録</h3><div class="pvlog" id="pvlog"></div>
+<p class="pvph" id="pvph"></p>
+<div class="pvacts"><button type="button" id="pvcal" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>カレンダー</button><button type="button" id="pvcmp" class="calb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>方角ガイド</button><button type="button" id="pvall" class="calb" aria-label="この日に見える場所をすべて見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>ほかの場所</button></div>
 </dialog>
 <dialog id="cald" class="favd" aria-labelledby="cald-h"><h2 id="cald-h">📅 カレンダーに登録</h2><p id="calt" class="calt"></p>
 <div class="calg"><a id="calg" class="calbtn pri" target="_blank" rel="noopener">Google カレンダーに登録</a><button type="button" id="cali" class="calbtn">その他のカレンダー（.ics ファイル）</button></div>
@@ -1597,7 +1600,7 @@ function pvOffTxt(off,nm){const k=Math.abs(off)/.533;return k<.25?'ほぼ山頂'
 function pvDays(){
   const {r,body,days,day}=pv,x=TX[body],nm=body==='sun'?'太陽':'月',d=days.find(v=>v.k===day);
   const dt=new Date(d.t+9*3600000);
-  $('pvt').textContent=`${pv.name}　${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${r.rise?x.rise:x.set} ${hm(d.t)}`;
+  $('pvt').innerHTML=`<b>${esc(pv.name)}</b><span>${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${r.rise?x.rise:x.set} ${hm(d.t)}</span>`;
   $('pvdays').innerHTML=days.map(v=>{const dd=new Date((v.t??r.t+v.k*864e5)+9*3600000);
     const lab=v.k===0?'計算の日':v.t==null?'通らない':pvOffTxt(v.off,'').replace('山頂の','').replace('個分','個');
     return `<button type="button" data-k="${v.k}" aria-pressed="${v.k===day}"${v.t==null?' disabled':''}><b>${dd.getUTCMonth()+1}/${dd.getUTCDate()}</b><small>${lab}</small></button>`}).join('');
