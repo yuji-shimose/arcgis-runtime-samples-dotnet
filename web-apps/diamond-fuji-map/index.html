@@ -536,6 +536,25 @@ dialog.phv::backdrop{background:#000}
 .lgio{margin-top:18px;border-top:1px solid var(--line);padding-top:2px}
 .lgimp{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.lgimp input{position:absolute;inset:0;opacity:0;cursor:pointer}.lgimp:focus-within{outline:2px solid var(--top)}
 #logio:empty{display:none}
+.lgtab{margin:0 0 10px}
+.rbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:4px 0}.rbar i{display:block;height:100%}
+.lgleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0;font-size:12px;color:var(--mute)}.lgleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.lgsl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lgsl li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;font-size:14px}
+.lgsl li>.rbar{grid-column:1/-1}
+.lgsl .ct{color:var(--mute);font-size:13px;white-space:nowrap}
+.lgsp li{display:block}
+.lgsp button{width:100%;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:0 8px;text-align:start;padding:8px 10px;min-height:44px;background:var(--bg)}
+.lgsp button .rbar{grid-column:1/3}.lgsp button .ar{grid-row:1/3;grid-column:3;color:var(--mute);font-size:20px}
+.lgsp .nm small{display:block;font-size:12px;color:var(--mute)}
+.lgmo{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:120px;align-items:end;margin-top:4px}
+.lgmo>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.lgmo .bar{display:flex;flex-direction:column;width:70%;min-height:0;border-radius:3px 3px 0 0;overflow:hidden}.lgmo .bar i{display:block;width:100%}
+.lgmo b{font-size:11px;line-height:1.3;min-height:1.3em}.lgmo small{font-size:10px;color:var(--mute);white-space:nowrap}
+table.lgdt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.lgdt th{font-weight:500;color:var(--mute);text-align:right;padding:4px}.lgdt th:first-child{text-align:left}
+.lgdt td{border-top:1px solid var(--line);padding:6px 4px;text-align:right;white-space:nowrap}.lgdt td:first-child{text-align:left;white-space:normal}
+.lgdt td small{display:block;color:var(--mute);font-size:12px}
 #pvmemo{width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .lnk{border:0;background:none;color:var(--top);text-decoration:underline;padding:0 4px;min-height:0;font-size:12px}
 .lres{font-size:12px;margin-left:6px}.lres.ok{color:#2f9e44}.lres.ng{color:#c92a2a}.lres.part{color:#e67700}
@@ -610,9 +629,11 @@ dialog.phv::backdrop{background:#000}
 </dialog>
 <dialog id="phv" class="phv" aria-label="写真"><img id="phvi" alt=""><div class="phvb"><span id="phvc"></span><button type="button" id="phvp" aria-label="前の写真">‹</button><button type="button" id="phvn" aria-label="次の写真">›</button><a id="phvs" class="phvbtn">保存</a><button type="button" id="phvd">削除</button><button type="button" id="phvx">閉じる</button></div></dialog>
 <dialog id="logd" class="sheet" aria-labelledby="logd-h"><div class="dh"><h2 id="logd-h">撮影記録</h2><button type="button" id="logx" class="x" aria-label="閉じる">×</button></div>
+<div class="seg lgtab" id="lgtab" role="group" aria-label="表示"><button type="button" data-t="list" aria-pressed="true">一覧</button><button type="button" data-t="sum" aria-pressed="false">まとめ</button></div>
+<div id="lgs" hidden></div><div id="lgl">
 <p class="lsum" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
 <div class="lgio"><h3 class="pvh">バックアップ・機種変更</h3><p class="pvn">撮影記録・写真・お気に入りを1つのファイル（.zip）に書き出し、別の端末やブラウザで読み込めます。読み込むと、今の記録に足します（同じものは飛ばします）。</p>
-<div class="pvacts"><button type="button" id="logexp" class="calb">⬇ 書き出す</button><label class="calb lgimp"><input type="file" id="logimp" accept=".zip,application/zip">⬆ 読み込む</label></div><p class="pvn" id="logio" role="status"></p></div>
+<div class="pvacts"><button type="button" id="logexp" class="calb">⬇ 書き出す</button><label class="calb lgimp"><input type="file" id="logimp" accept=".zip,application/zip">⬆ 読み込む</label></div><p class="pvn" id="logio" role="status"></p></div></div>
 </dialog>
 <dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
 <p class="pvt" id="cmpt"></p>
@@ -1485,7 +1506,7 @@ function pvLog(){
   el.querySelectorAll('.lgb button').forEach(b=>b.onclick=()=>put(b.dataset.v));
   $('pvmemo').onchange=()=>{if(logFind(o.lat,o.lon,day,body)>=0||$('pvmemo').value.trim())put()};
   if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){phDel(logs[j].ph||[]);logs.splice(j,1);logSave();pvLog();logBadge()}};
-  phErr='';phThumbs($('pvphs'));if($('logd').open)logList(); // 下に開いている一覧も新しくする
+  phErr='';phThumbs($('pvphs'));if($('logd').open){logList();if(lgT==='sum')logSum()} // 下に開いている一覧も新しくする
   $('pvphs').onclick=e=>{const b=e.target.closest('[data-ph]');const j=logFind(o.lat,o.lon,day,body);if(b&&j>=0)phOpen(logs[j],+b.dataset.k)};
   // 写真を追加：縮小して JPEG に保存し直す（位置情報などの Exif はここで消える）
   $('pvphf')?.addEventListener('change',async e=>{
@@ -1544,7 +1565,44 @@ $('phvd').onclick=()=>{const b=$('phvd');if(!b.dataset.arm){b.dataset.arm='1';b.
   if(!l.ph.length)$('phv').close();else{phv.k=Math.min(k,l.ph.length-1);phShow()}
   if($('pv').open)pvLog();if($('logd').open)logList()};
 const RES={ok:'○ 見えた',part:'△ 少し見えた',ng:'× 見えなかった','':'（結果なし）'};
-function logOpen(){if($('menu').open)$('menu').close();logList();$('logd').showModal()}
+function logOpen(){if($('menu').open)$('menu').close();logList();lgTab(lgT);$('logd').showModal()}
+// 一覧／まとめの切り替え
+let lgT='list';
+function lgTab(t){lgT=t;$('lgtab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));$('lgl').hidden=t!=='list';$('lgs').hidden=t!=='sum';if(t==='sum')logSum()}
+$('lgtab').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)lgTab(b.dataset.t)};
+// まとめ：見えた割合・天体別・地点別・月別・写真の撮影時刻と計算のずれ
+const RC={ok:'#2f9e44',part:'#e67700',ng:'#c92a2a','':'#adb5bd'};
+const rbar=(c,tot)=>`<span class="rbar">${['ok','part','ng',''].map(k=>c[k]?`<i style="flex:${c[k]};background:${RC[k]}" title="${RES[k]} ${c[k]}"></i>`:'').join('')}</span>`;
+const rcnt=()=>({ok:0,part:0,ng:0,'':0});
+async function logSum(){const el=$('lgs');
+  if(!logs.length){el.innerHTML='<p class="lsum"><span>まだ記録はありません。見え方の画面の「撮影記録」から、行った日の結果とメモを残せます。</span></p>';return}
+  const all=rcnt();logs.forEach(l=>all[l.res||'']++);const done=all.ok+all.part+all.ng;
+  // 天体別
+  const bod=['sun','moon'].map(b=>{const c=rcnt();logs.filter(l=>l.body===b).forEach(l=>c[l.res||'']++);return {b,c,n:logs.filter(l=>l.body===b).length}}).filter(x=>x.n);
+  // 地点別
+  const sp=new Map();for(const l of logs){const k=`${l.lat.toFixed(3)},${l.lon.toFixed(3)}`;let g=sp.get(k);if(!g)sp.set(k,g={name:l.name,lat:l.lat,lon:l.lon,c:rcnt(),n:0,last:0});g.c[l.res||'']++;g.n++;if(l.t>g.last){g.last=l.t;g.name=l.name}}
+  const sps=[...sp.values()].sort((a,b)=>b.n-a.n||b.last-a.last);
+  // 月別（日本時間の月）
+  const mo=Array.from({length:12},rcnt);logs.forEach(l=>mo[+l.day.slice(5,7)-1][l.res||'']++);const mx=Math.max(1,...mo.map(c=>c.ok+c.part+c.ng+c['']));
+  el.innerHTML=`<p class="lsum"><b>見えた ${all.ok} 回・少し ${all.part} 回・見えなかった ${all.ng} 回</b><span>${logs.length} 回のうち${done?`、結果を付けた ${done} 回の ${Math.round(all.ok/done*100)}% で見えました`:'、まだ結果を付けていません'}</span></p>${rbar(all)}
+<p class="lgleg">${['ok','part','ng',''].map(k=>`<span><i style="background:${RC[k]}"></i>${RES[k]}</span>`).join('')}</p>
+${bod.length>1?`<h3 class="pvh">天体別</h3><ul class="lgsl">${bod.map(x=>`<li><span class="nm">${TX[x.b].name}</span><span class="ct">${x.n} 回</span>${rbar(x.c)}</li>`).join('')}</ul>`:''}
+<h3 class="pvh">地点別</h3><ul class="lgsl lgsp">${sps.map((g,i)=>`<li><button type="button" data-s="${i}"><span class="nm">${esc(g.name)}<small>最後：${pDate(g.last)}</small></span><span class="ct">${g.n} 回</span>${rbar(g.c)}<span class="ar" aria-hidden="true">›</span></button></li>`).join('')}</ul>
+<h3 class="pvh">月別</h3><div class="lgmo" role="img" aria-label="月ごとの記録の数">${mo.map((c,i)=>{const t=c.ok+c.part+c.ng+c[''];return `<div><span class="bar" style="height:${Math.round(t/mx*100)}%">${['',`ng`,'part','ok'].map(k=>c[k]?`<i style="flex:${c[k]};background:${RC[k]}"></i>`:'').join('')}</span><b>${t||''}</b><small>${i+1}月</small></div>`}).join('')}</div>
+<h3 class="pvh">写真の撮影時刻と計算の時刻</h3><div id="lgdt"><p class="pvn">写真を調べています…</p></div>`;
+  el.querySelector('.lgsp').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const g=sps[+b.dataset.s];$('logd').close();goPlace(g.lat,g.lon,g.name)};
+  // 写真の撮影時刻（Exif）と計算の時刻のずれ。記録ごとに、計算の時刻にいちばん近い写真で比べる
+  const rows=[];
+  for(const l of logs)for(const id of l.ph||[]){const r=await phGet(id).catch(()=>null);if(r?.shot==null)continue;const d=(r.shot-l.t)/60000;if(Math.abs(d)>120)continue;
+    const j=rows.findIndex(x=>x.l===l);if(j<0)rows.push({l,d,shot:r.shot});else if(Math.abs(d)<Math.abs(rows[j].d))rows[j]={l,d,shot:r.shot}}
+  rows.sort((a,b)=>b.l.t-a.l.t);
+  const dt=$('lgdt');if(!dt)return;
+  if(!rows.length){dt.innerHTML='<p class="pvn">撮影時刻の分かる写真（計算の時刻の前後2時間）がまだありません。</p>';return}
+  const av=rows.reduce((a,x)=>a+x.d,0)/rows.length;
+  dt.innerHTML=`<p class="pvn">${rows.length} 回の平均：計算の${Math.abs(av)<.5?'時刻ちょうど':`${Math.abs(av).toFixed(1)}分${av<0?'前':'後'}`}（カメラの時計のずれも含みます）</p><table class="lgdt"><thead><tr><th>日付・地点</th><th>計算</th><th>撮影</th><th>差</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${pDate(x.l.t)}<small>${esc(x.l.name)}</small></td><td>${hm(x.l.t)}</td><td>${hm(x.shot)}</td><td>${x.d>=0?'+':'−'}${Math.abs(Math.round(x.d))}分</td></tr>`).join('')}</tbody></table>`}
+// 地点を「場所から日付を探す」で開く（有名な地点・お気に入りならそれを選ぶ）
+function goPlace(lat,lon,name){const si=PRE.findIndex(([,a,b])=>Math.abs(a-lat)<1e-6&&Math.abs(b-lon)<1e-6),fi=favs.findIndex(f=>Math.abs(f.lat-lat)<1e-6&&Math.abs(f.lon-lon)<1e-6);
+  if(si>=0)pick(si);else if(fi>=0)pickFav(fi);else setPlace(lat,lon,name)}
 function logList(){
   const a=logs.map((l,i)=>({...l,i})).sort((p,q)=>q.t-p.t);
   const ok=a.filter(l=>l.res==='ok').length;
