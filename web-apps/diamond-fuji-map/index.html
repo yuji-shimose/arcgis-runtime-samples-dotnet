@@ -517,6 +517,22 @@ dialog.drawer h4{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:
 .lgb{display:flex;gap:6px}
 .lgb button{flex:1;min-height:44px;font-size:13px;padding:4px}
 .lgb button[aria-pressed="true"]{background:var(--top);color:#fff;border-color:var(--top)}
+.phs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pht{width:72px;height:72px;min-height:0;padding:0;border-radius:8px;border:1px solid var(--line);background:center/cover no-repeat var(--panel)}
+.phadd{position:relative;display:inline-flex;align-items:center;justify-content:center;height:72px;padding:0 14px;border:1px dashed var(--mute);border-radius:8px;font-size:13px;color:var(--ink);cursor:pointer}
+.phadd input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.phadd:focus-within{outline:2px solid var(--top)}
+.phe{color:#c92a2a}
+.lth{position:relative;flex:none;width:44px;height:44px;border-radius:6px;background:center/cover no-repeat var(--panel)}
+.lth i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:11px;line-height:1;padding:2px 4px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff}
+dialog.phv{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:0;border:0;background:#000;color:#fff}
+dialog.phv::backdrop{background:#000}
+.phv img{display:block;width:100%;height:calc(100% - 100px);object-fit:contain}
+.phvb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;height:100px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));box-sizing:border-box;font-size:13px}
+.phvb span{flex:1 0 100%;min-width:0;line-height:1.4}
+.phvb #phvs{margin-left:auto}
+.phvb button,.phvb .phvbtn{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
+.phvb button:disabled{opacity:.35}
 #pvmemo{width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .lnk{border:0;background:none;color:var(--top);text-decoration:underline;padding:0 4px;min-height:0;font-size:12px}
 .lres{font-size:12px;margin-left:6px}.lres.ok{color:#2f9e44}.lres.ng{color:#c92a2a}.lres.part{color:#e67700}
@@ -555,6 +571,7 @@ dialog.drawer h4{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:
 <p>このマップは、利用者の情報を集めていません。アクセス解析や広告もありません。</p>
 <ul class="ipriv"><li>現在地：見える日を調べたり、地図に表示したりするために、ブラウザの中だけで使います。どこにも送らず、保存もしません（「現在地の表示をやめる」で止められます）。</li>
 <li>お気に入り・撮影記録・言語などの設定：このブラウザの中（localStorage）に保存します。サーバーには送りません。</li>
+<li>撮影記録の写真：このブラウザの中（IndexedDB）に、縮小して保存します。そのとき撮影場所などの情報（Exif）は消えます。サーバーには送りません。ブラウザのデータを消すと写真も消えるので、残したい写真は「保存」で端末に保存してください。</li>
 <li>天気の予報：16日先までの日の予報を表示するとき、見る場所と富士山の緯度・経度を <a href="https://open-meteo.com/">Open-Meteo</a> に送ります。</li>
 <li>住所・地名の検索：地点の住所を表示するときと地名で検索するとき、緯度・経度や検索した言葉を国土地理院に送ります。</li>
 <li>背景地図と文字の形：国土地理院の地図タイルと、Google Fonts の文字の形を読み込みます。そのとき、各サービスに IP アドレスなどが届きます。</li></ul>
@@ -588,6 +605,7 @@ dialog.drawer h4{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:
 <div id="gpage"></div>
 <div class="gnav"><span class="gdots" id="gdots" aria-hidden="true"></span><button type="button" id="gprev">戻る</button><button type="button" id="gnext" class="pri">次へ</button></div>
 </dialog>
+<dialog id="phv" class="phv" aria-label="写真"><img id="phvi" alt=""><div class="phvb"><span id="phvc"></span><button type="button" id="phvp" aria-label="前の写真">‹</button><button type="button" id="phvn" aria-label="次の写真">›</button><a id="phvs" class="phvbtn">保存</a><button type="button" id="phvd">削除</button><button type="button" id="phvx">閉じる</button></div></dialog>
 <dialog id="logd" class="sheet" aria-labelledby="logd-h"><div class="dh"><h2 id="logd-h">撮影記録</h2><button type="button" id="logx" class="x" aria-label="閉じる">×</button></div>
 <p class="lsum" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
 </dialog>
@@ -1454,20 +1472,80 @@ function pvLog(){
   const {o,body,name}=pv,r=pvCur(),day=jDay(r.t),i=logFind(o.lat,o.lon,day,body),l=logs[i],el=$('pvlog');
   if(day>jDay(Date.now())&&!l){el.innerHTML='<p class="pvn">当日になると「見えた／見えなかった」とメモを残せます（メニューの「撮影記録」で一覧）。</p>';return}
   el.innerHTML=`<div class="lgb" role="group" aria-label="結果"><button type="button" data-v="ok" aria-pressed="${l?.res==='ok'}">○ 見えた</button><button type="button" data-v="part" aria-pressed="${l?.res==='part'}">△ 少し</button><button type="button" data-v="ng" aria-pressed="${l?.res==='ng'}">× 見えなかった</button></div>
-<textarea id="pvmemo" rows="2" maxlength="300" placeholder="メモ（天気・場所の様子など）">${esc(l?.memo||'')}</textarea>${l?'<p class="pvn">保存しました。<button type="button" id="pvlogdel" class="lnk">記録を消す</button></p>':''}`;
+<textarea id="pvmemo" rows="2" maxlength="300" placeholder="メモ（天気・場所の様子など）">${esc(l?.memo||'')}</textarea>
+<div class="phs" id="pvphs">${(l?.ph||[]).map((id,k)=>`<button type="button" class="pht" data-ph="${id}" data-k="${k}" aria-label="写真を見る"></button>`).join('')}${(l?.ph||[]).length<PHMAX?'<label class="phadd"><input type="file" id="pvphf" accept="image/*" multiple>📷 写真を追加</label>':''}</div>${phErr?`<p class="pvn phe">${phErr}</p>`:''}${l?'<p class="pvn">保存しました。<button type="button" id="pvlogdel" class="lnk">記録を消す</button></p>':''}`;
   const put=res=>{const memo=$('pvmemo').value.trim(),j=logFind(o.lat,o.lon,day,body);
-    const rec={name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:res||logs[j]?.res||'',memo,at:Date.now()};
+    const rec={name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:res||logs[j]?.res||'',memo,ph:logs[j]?.ph||[],at:Date.now()};
     if(j>=0)logs[j]=rec;else logs.push(rec);logSave();pvLog();logBadge()};
   el.querySelectorAll('.lgb button').forEach(b=>b.onclick=()=>put(b.dataset.v));
   $('pvmemo').onchange=()=>{if(logFind(o.lat,o.lon,day,body)>=0||$('pvmemo').value.trim())put()};
-  if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){logs.splice(j,1);logSave();pvLog();logBadge()}}}
+  if($('pvlogdel'))$('pvlogdel').onclick=()=>{const j=logFind(o.lat,o.lon,day,body);if(j>=0){phDel(logs[j].ph||[]);logs.splice(j,1);logSave();pvLog();logBadge()}};
+  phErr='';phThumbs($('pvphs'));
+  $('pvphs').onclick=e=>{const b=e.target.closest('[data-ph]');const j=logFind(o.lat,o.lon,day,body);if(b&&j>=0)phOpen(logs[j],+b.dataset.k)};
+  // 写真を追加：縮小して JPEG に保存し直す（位置情報などの Exif はここで消える）
+  $('pvphf')?.addEventListener('change',async e=>{
+    const j0=logFind(o.lat,o.lon,day,body),fs=[...e.target.files].slice(0,PHMAX-(logs[j0]?.ph||[]).length);if(!fs.length)return;
+    e.target.closest('label').textContent='保存しています…';
+    const ids=[];let bad=0;
+    for(const f of fs){try{ids.push(await phPut(await phMake(f)))}catch(err){bad++}}
+    if(bad)phErr=`${bad} 枚の写真を読み込めませんでした（この端末で開けない形式の可能性があります）`;
+    if(ids.length){const j=logFind(o.lat,o.lon,day,body);
+      const base=j>=0?logs[j]:{name,lat:o.lat,lon:o.lon,h:o.h,day,body,t:r.t,rise:r.rise,diff:r.diff??0,res:'',memo:$('pvmemo').value.trim()};
+      const rec={...base,ph:[...(base.ph||[]),...ids],at:Date.now()};if(j>=0)logs[j]=rec;else logs.push(rec);logSave();
+      navigator.storage?.persist?.().catch(()=>{})}
+    pvLog();logBadge()})}
+// ---- 撮影記録の写真：このブラウザの IndexedDB に保存する（サーバーには送らない） ----
+const PHMAX=6;let phErr='';
+const PDB=(()=>{let p;return()=>p??=new Promise((ok,ng)=>{const q=indexedDB.open('diamond-fuji-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error)})})();
+const pdb=(mode,fn)=>PDB().then(db=>new Promise((ok,ng)=>{const tx=db.transaction('p',mode),r=fn(tx.objectStore('p'));tx.oncomplete=()=>ok(r?.result);tx.onerror=()=>ng(tx.error)}));
+const phGet=id=>pdb('readonly',s=>s.get(id));
+const phPut=rec=>pdb('readwrite',s=>s.add(rec));
+const phDel=ids=>ids.length?pdb('readwrite',s=>{ids.forEach(i=>s.delete(i))}).catch(()=>{}):Promise.resolve();
+// JPEG の Exif から撮影時刻（DateTimeOriginal）を読む。カメラの時計は日本時間とみなす
+function exifTime(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+  while(o<v.byteLength-10){const m=v.getUint16(o),len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,g16=x=>v.getUint16(t+x,le),g32=x=>v.getUint32(t+x,le);
+      const tag=(ifd,id)=>{const n=g16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(g16(e)===id)return e}return -1};
+      let e=tag(g32(4),0x8769);if(e<0)return null;const sub=g32(e+8);e=tag(sub,0x9003);if(e<0)e=tag(sub,0x9004);if(e<0)return null;
+      let str='';const a=g32(e+8);for(let i=0;i<19;i++)str+=String.fromCharCode(v.getUint8(t+a+i));
+      const d=str.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);return d?Date.UTC(+d[1],d[2]-1,+d[3],+d[4],+d[5],+d[6])-9*3600000:null}
+    if((m&0xFF00)!==0xFF00||m===0xFFDA)break;o+=2+len}}catch(e){}return null}
+// 縮小して描き直す（向きは写真のとおり。Exif は残らない）
+async function phMake(file){
+  const shot=exifTime(await file.arrayBuffer()),u=URL.createObjectURL(file),img=new Image();img.src=u;
+  try{await img.decode()}finally{URL.revokeObjectURL(u)}
+  const enc=(max,q)=>{const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return new Promise((ok,ng)=>c.toBlob(b=>b?ok(b):ng(0),'image/jpeg',q))};
+  return {full:await enc(2048,.86),thumb:await enc(320,.72),shot,at:Date.now()}}
+const phUrl=new Map();
+async function phThumbs(root){if(!root)return;for(const b of root.querySelectorAll('[data-ph]')){const id=+b.dataset.ph;let u=phUrl.get(id);
+  if(!u){const r=await phGet(id).catch(()=>null);if(!r)continue;u=URL.createObjectURL(r.thumb);phUrl.set(id,u)}b.style.backgroundImage=`url("${u}")`}}
+// 写真を大きく見る（前後の写真・保存・削除）
+let phv=null;
+async function phOpen(l,k){phv={l,k};await phShow();if(!$('phv').open)$('phv').showModal()}
+async function phShow(){const {l,k}=phv,id=l.ph[k],r=await phGet(id).catch(()=>null);if(!r)return;
+  if(phv.u)URL.revokeObjectURL(phv.u);phv.u=URL.createObjectURL(r.full);$('phvi').src=phv.u;
+  const dm=r.shot!=null?Math.round((r.shot-l.t)/60000):null;
+  $('phvc').textContent=`${k+1} / ${l.ph.length}`+(r.shot!=null?`・撮影 ${hm(r.shot)}`+(Math.abs(dm)<=120?(dm===0?'（計算の時刻ちょうど）':`（計算の${Math.abs(dm)}分${dm<0?'前':'後'}）`):''):'');
+  $('phvs').href=phv.u;$('phvs').download=`diamond-fuji-${l.day}-${k+1}.jpg`;
+  $('phvp').disabled=k===0;$('phvn').disabled=k>=l.ph.length-1;$('phvd').textContent='削除';$('phvd').dataset.arm=''}
+$('phvp').onclick=()=>{if(phv.k>0){phv.k--;phShow()}};
+$('phvn').onclick=()=>{if(phv.k<phv.l.ph.length-1){phv.k++;phShow()}};
+$('phvx').onclick=()=>$('phv').close();
+$('phv').addEventListener('close',()=>{if(phv?.u)URL.revokeObjectURL(phv.u);phv=null;$('phvi').removeAttribute('src')});
+$('phvd').onclick=()=>{const b=$('phvd');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='もう一度押すと削除';return}
+  const {l,k}=phv,id=l.ph[k];phDel([id]);phUrl.delete(id);l.ph=l.ph.filter(x=>x!==id);logSave();
+  if(!l.ph.length)$('phv').close();else{phv.k=Math.min(k,l.ph.length-1);phShow()}
+  if($('pv').open)pvLog();if($('logd').open)logList()};
 const RES={ok:'○ 見えた',part:'△ 少し見えた',ng:'× 見えなかった','':'（結果なし）'};
 function logOpen(){if($('menu').open)$('menu').close();logList();$('logd').showModal()}
 function logList(){
   const a=logs.map((l,i)=>({...l,i})).sort((p,q)=>q.t-p.t);
   const ok=a.filter(l=>l.res==='ok').length;
   $('logn').innerHTML=a.length?`<b>${a.length} 件の記録（見えた ${ok} 回）</b><span>新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。</span>`:'<span>まだ記録はありません。見え方の画面の「撮影記録」から、行った日の結果とメモを残せます。</span>';
-  $('logl').innerHTML=a.map(l=>{const x=TX[l.body];return `<li><button type="button" class="go" data-i="${l.i}"><span class="tag" style="background:${l.rise?x.c[0]:x.c[1]}">${l.rise?x.rise:x.set}</span><span class="nm"><span class="dd">${pDate(l.t)} <b class="lres ${l.res}">${RES[l.res]}</b></span><small>${esc(l.name)}${l.memo?'・'+esc(l.memo):''}</small></span><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')}
+  $('logl').innerHTML=a.map(l=>{const x=TX[l.body];return `<li><button type="button" class="go" data-i="${l.i}"><span class="tag" style="background:${l.rise?x.c[0]:x.c[1]}">${l.rise?x.rise:x.set}</span><span class="nm"><span class="dd">${pDate(l.t)} <b class="lres ${l.res}">${RES[l.res]}</b></span><small>${esc(l.name)}${l.memo?'・'+esc(l.memo):''}</small></span>${l.ph?.length?`<span class="lth" data-ph="${l.ph[0]}" aria-label="写真 ${l.ph.length} 枚">${l.ph.length>1?`<i>${l.ph.length}</i>`:''}</span>`:''}<span class="ar" aria-hidden="true">›</span></button></li>`}).join('');
+  phThumbs($('logl'))}
 $('logl').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;const l=logs[+b.dataset.i];if(!l)return;
   const pb=st.body;st.body=l.body;pvOpen(l.name,l.lat,l.lon,l.h,{t:l.t,rise:l.rise,diff:l.diff,y:+l.day.slice(0,4),m:+l.day.slice(5,7),d:+l.day.slice(8)});st.body=pb});
 $('logb').onclick=logOpen;$('logx').onclick=()=>$('logd').close();
