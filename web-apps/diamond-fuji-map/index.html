@@ -396,7 +396,10 @@ a.calbtn.pri{background:var(--top);color:#fff}
 .pvb{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:44px;font-weight:700}
 .pvb svg,.calb svg{width:20px;height:20px}.pvb small{font-weight:400;color:var(--mute);margin-left:4px}
 .pvt{margin:0 0 8px;font-size:14px;font-weight:700}
-#pvt{display:grid;gap:1px}#pvt b{font-size:17px;line-height:1.35}#pvt span{font-size:14px;color:var(--mute)}
+#pvt,#cmpt{display:grid;gap:1px}#pvt b,#cmpt b{font-size:17px;line-height:1.35}#pvt span,#cmpt span{font-size:14px;font-weight:400;color:var(--mute)}
+#cmpn{margin-top:4px}.cmpgo{margin-top:12px}
+.lsum{margin:0 0 8px;display:grid;gap:2px}.lsum b{font-size:17px}.lsum span{font-size:13px;color:var(--mute);line-height:1.6}
+dialog.drawer h4{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:500}
 #pv .pvph{margin:16px 0 0}#pv .pvph+.pvacts{margin-top:8px}
 #pv .pvacts{gap:6px}#pv .pvacts .calb{flex-direction:column;gap:2px;min-height:48px;padding:4px 2px;font-size:12px;font-weight:400;white-space:nowrap;border-radius:8px}#pv .pvacts .calb svg{width:20px;height:20px}
 .pvwrap{position:relative}
@@ -518,12 +521,11 @@ a.calbtn.pri{background:var(--top);color:#fff}
 </div>
 </header>
 <dialog id="menu" class="drawer" aria-labelledby="menu-h"><div class="dh"><h2 id="menu-h">メニュー</h2><button type="button" id="menux" class="x" aria-label="閉じる">×</button></div>
-<section><button type="button" id="guideb" class="mitem">使い方 <span aria-hidden="true">›</span></button><button type="button" id="logb" class="mitem">撮影記録 <span aria-hidden="true">›</span></button><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button></section>
+<section><button type="button" id="nbopen" class="mitem">近くで見られる日 <span aria-hidden="true">›</span></button><button type="button" id="logb" class="mitem">撮影記録 <span aria-hidden="true">›</span></button></section>
 <section><h3>凡例</h3><div class="leg" id="leg"></div></section>
-<section><h3><label for="langsel">言語 / Language</label></h3><select id="langsel" data-noi18n><option value="ja">日本語</option><option value="en">English</option></select></section>
-<section><h3><label for="bm">背景地図</label></h3><select id="bm"></select><div id="bmmsg" hidden></div></section>
+<section><h3>設定</h3><h4><label for="bm">背景地図</label></h4><select id="bm"></select><div id="bmmsg" hidden></div><h4><label for="langsel">言語 / Language</label></h4><select id="langsel" data-noi18n><option value="ja">日本語</option><option value="en">English</option></select></section>
 <section><h3>アプリとして使う</h3><button type="button" id="instb" class="mitem">ホーム画面に追加 <span aria-hidden="true">›</span></button><p class="mnote2" id="instn">一度開いた後は、電波がない山の上でも日付の計算や見え方プレビューが使えます（背景の地図は一度見た範囲だけ）。</p></section>
-<section><h3>このマップについて</h3><button type="button" id="infob" class="mitem" aria-haspopup="dialog">計算方法・データの出典など <span aria-hidden="true">›</span></button></section>
+<section><h3>ヘルプ</h3><button type="button" id="guideb" class="mitem">使い方 <span aria-hidden="true">›</span></button><button type="button" id="infob" class="mitem" aria-haspopup="dialog">計算方法・データの出典など <span aria-hidden="true">›</span></button></section>
 </dialog>
 <dialog id="info" aria-labelledby="info-h"><div class="dh"><h2 id="info-h">このマップについて</h2><button type="button" id="infox" class="x" aria-label="閉じる">×</button></div>
 <h3>計算方法</h3>
@@ -565,18 +567,18 @@ a.calbtn.pri{background:var(--top);color:#fff}
 <div class="gnav"><span class="gdots" id="gdots" aria-hidden="true"></span><button type="button" id="gprev">戻る</button><button type="button" id="gnext" class="pri">次へ</button></div>
 </dialog>
 <dialog id="logd" class="sheet" aria-labelledby="logd-h"><div class="dh"><h2 id="logd-h">撮影記録</h2><button type="button" id="logx" class="x" aria-label="閉じる">×</button></div>
-<p class="pvn" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
+<p class="lsum" id="logn"></p><ul class="dl dlr logl" id="logl"></ul>
 </dialog>
 <dialog id="cmp" class="sheet" aria-labelledby="cmp-h"><div class="dh"><h2 id="cmp-h">方角ガイド</h2><button type="button" id="cmpx" class="x" aria-label="閉じる">×</button></div>
 <p class="pvt" id="cmpt"></p>
 <svg id="cmpsvg" viewBox="-130 -130 260 260" role="img" aria-label="富士山の方角"></svg>
 <p class="cmpd" id="cmpd" aria-live="polite"></p>
-<button type="button" id="cmpgo" class="pri cmpgo">スマホの向きで案内する</button>
 <p class="pvn" id="cmpn"></p>
+<button type="button" id="cmpgo" class="pri cmpgo">スマホの向きで案内する</button>
 </dialog>
 <dialog id="nb" class="sheet" aria-labelledby="nb-h"><div class="dh"><h2 id="nb-h">近くで見られる日</h2><button type="button" id="nbx" class="x" aria-label="閉じる">×</button></div>
 <div class="nbc"><div class="seg" id="nbbase" role="group" aria-label="基準"></div><div class="seg" id="nbr" role="group" aria-label="距離"></div></div>
-<p class="pvn" id="nbmsg"></p>
+<p class="lsum" id="nbmsg"></p>
 <ul class="dl dlr nbl" id="nbl"></ul>
 </dialog>
 <dialog id="mcal" class="sheet" aria-labelledby="mcal-h"><div class="dh"><h2 id="mcal-h">日付を選ぶ</h2><button type="button" id="mcalx" class="x" aria-label="閉じる">×</button></div>
@@ -1438,7 +1440,8 @@ const RES={ok:'○ 見えた',part:'△ 少し見えた',ng:'× 見えなかっ�
 function logOpen(){if($('menu').open)$('menu').close();logList();$('logd').showModal()}
 function logList(){
   const a=logs.map((l,i)=>({...l,i})).sort((p,q)=>q.t-p.t);
-  $('logn').textContent=a.length?`${a.length} 件（新しい順）。押すとその日の見え方を開きます。保存先はこのブラウザです。`:'まだ記録はありません。見え方の画面の「撮影記録」から、行った日の結果とメモを残せます。';
+  const ok=a.filter(l=>l.res==='ok').length;
+  $('logn').innerHTML=a.length?`<b>${a.length} 件の記録（見えた ${ok} 回）</b><span>新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。</span>`:'<span>まだ記録はありません。見え方の画面の「撮影記録」から、行った日の結果とメモを残せます。</span>';
   $('logl').innerHTML=a.map(l=>{const x=TX[l.body];return `<li><button type="button" class="go" data-i="${l.i}"><span class="tag" style="background:${l.rise?x.c[0]:x.c[1]}">${l.rise?x.rise:x.set}</span><span class="nm"><span class="dd">${pDate(l.t)} <b class="lres ${l.res}">${RES[l.res]}</b></span><small>${esc(l.name)}${l.memo?'・'+esc(l.memo):''}</small></span><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')}
 $('logl').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;const l=logs[+b.dataset.i];if(!l)return;
   const pb=st.body;st.body=l.body;pvOpen(l.name,l.lat,l.lon,l.h,{t:l.t,rise:l.rise,diff:l.diff,y:+l.day.slice(0,4),m:+l.day.slice(5,7),d:+l.day.slice(8)});st.body=pb});
@@ -1500,8 +1503,8 @@ function cmpOpen(name,lat,lon,h,r){
   const ts=Diamond.toSummit(o.lat,o.lon,o.h);
   cmp={az:ts.az,el:ts.el,dist:ts.dist,head:null,sm:null,name,r,here,body:pv?pv.body:st.body};
   const x=TX[cmp.body];
-  $('cmpt').textContent=`${here?'現在地':name}から富士山頂`;
-  $('cmpn').textContent=(r?`${pDate(r.t)} ${r.rise?x.rise:x.set} ${hm(r.t)} ごろ、${cmp.body==='sun'?'太陽':'月'}がこの方角の山頂に重なります。`:'')+'方位はスマホのセンサーの目安です。金属や車の近くではずれることがあります。';
+  $('cmpt').innerHTML=`<b>${esc(here?'現在地':name)}から富士山頂</b>${r?`<span>${pDate(r.t)} ${r.rise?x.rise:x.set} ${hm(r.t)} ごろ、${cmp.body==='sun'?'太陽':'月'}がこの方角の山頂に重なります</span>`:''}`;
+  $('cmpn').textContent='方位はスマホのセンサーの目安です。金属や車の近くではずれることがあります。';
   $('cmpgo').hidden=!window.DeviceOrientationEvent?.requestPermission;cmpDraw();$('cmp').showModal();
   cmpListen()}
 function cmpOn(e){
@@ -1564,7 +1567,7 @@ function nbRun(){
   for(const [n,la,lo,h] of PRE){const k=map.distance([c.lat,c.lon],[la,lo])/1000;if(k<=nbSt.r&&!seen.has(n)){seen.add(n);pts.push([n,la,lo,h,k])}}
   favs.forEach(f=>{const k=map.distance([c.lat,c.lon],[f.lat,f.lon])/1000;if(k<=nbSt.r)pts.push(['★ '+f.name,f.lat,f.lon,f.h,k])});
   const now=Date.now(),y=new Date(now+9*3600000).getUTCFullYear(),ev=[];let i=0;
-  $('nbmsg').textContent=`${esc(c.name)}から ${nbSt.r} km 以内の ${pts.length-1} 地点と${c.name}そのものを調べています…`;
+  $('nbmsg').textContent=`${c.name}から ${nbSt.r} km 以内の ${pts.length-1} 地点と${c.name}そのものを調べています…`;
   const step=()=>{if(id!==nbSt.job||!$('nb').open)return;const t0=performance.now();
     while(i<pts.length&&performance.now()-t0<40){const [n,la,lo,h,k,self]=pts[i++];
       for(const yy of [y,y+1])for(const g of yrGet(la,lo,h,yy,body)){const b=g.best;if(b.t<now-30*60000||b.t>now+366*864e5)continue;
@@ -1577,7 +1580,7 @@ function nbShow(ev,c,x){
   for(const e of ev){const k=`${e.b.y}-${e.b.m}-${e.b.d}-${e.b.rise}`;if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(e)}
   const days=[...byDay.values()].map(a=>a.sort((p,q)=>p.k-q.k)).sort((p,q)=>p[0].b.t-q[0].b.t);
   nbRows=days.map(a=>a[0]);
-  $('nbmsg').textContent=days.length?`これから1年で ${days.length} 日。近い地点を表示します（赤字は日曜・祝日、青字は土曜）。`:`${c.name}から ${nbSt.r} km 以内の地点では、これから1年に${x.name}は見られません。距離を広げてみてください。`;
+  $('nbmsg').innerHTML=days.length?`<b>これから1年で ${days.length} 日</b><span>1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）</span>`:`<span>${esc(c.name)}から ${nbSt.r} km 以内の地点では、これから1年に${x.name}は見られません。距離を広げてみてください。</span>`;
   $('nbl').innerHTML=days.map((a,i)=>{const e=a[0],b=e.b,w=new Date(Date.UTC(b.y,b.m-1,b.d)).getUTCDay(),hn=holName(b.y,b.m,b.d),cl=w===0||hn?' su':w===6?' sa':'';
     return `<li><button type="button" class="go" data-i="${i}"><span class="tag" style="background:${b.rise?x.c[0]:x.c[1]}">${b.rise?x.rise:x.set}</span><span class="nm"><span class="dd${cl}">${b.m}月${b.d}日（${WD[w]}${hn?'・祝':''}）<b class="nbt">${hm(b.t)}</b></span><small>${esc(e.n)}${e.self?'':`・${kmTx(e.k)} km`}${a.length>1?`・ほか${a.length-1}か所`:''}</small></span><span class="ar" aria-hidden="true">›</span></button></li>`}).join('')}
 let nbRows=[];
