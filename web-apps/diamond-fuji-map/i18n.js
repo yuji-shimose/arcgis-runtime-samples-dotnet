@@ -69,6 +69,8 @@
     '📅 カレンダーに登録': '📅 Add to calendar', 'やめる': 'Cancel', '前日の19時と30分前': '7 pm the day before and 30 minutes before',
     '「その他のカレンダー」では、': 'With "Other calendars", reminders are set for ',
     'に通知が出るようにして登録します。Google カレンダーでは、お使いのカレンダーの通知の設定（ふつうは30分前）になります。': '. Google Calendar uses your own reminder setting (usually 30 minutes before).',
+    '📷 写真を追加': '📷 Add photos', '保存しています…': 'Saving…', '写真を見る': 'View photo', '前の写真': 'Previous photo', '次の写真': 'Next photo',
+    '保存': 'Save', '削除': 'Delete', 'もう一度押すと削除': 'Tap again to delete', '写真': 'Photo',
     '設定': 'Settings', 'ヘルプ': 'Help', '言語': 'Language',
     '1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）': 'One row per day, nearest spot (red = Sunday/holiday, blue = Saturday)',
     '新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。': 'Newest first. Tap to open that day\'s view. Saved in this browser.', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',
@@ -146,6 +148,11 @@
     [/^(.+?)から見る(ダイヤモンド富士|パール富士)$/, (m, a, b) => `${BODY[b]} from ${a === 'この場所' ? 'this place' : a}`],
     [/^(.+?)に(ダイヤモンド富士|パール富士)が見える場所$/, (m, d, b) => `Where to see ${BODY[b]} on ${d}`],
     [/^(ダイヤモンド富士|パール富士)マップ$/, (m, b) => `${BODY[b]} Map`],
+    [/^(\d+) 枚の写真を読み込めませんでした（この端末で開けない形式の可能性があります）$/, (m, n) => `Could not read ${n} photo${n > 1 ? 's' : ''} (the format may not be supported on this device)`],
+    [/^写真 (\d+) 枚$/, (m, n) => `${n} photo${n > 1 ? 's' : ''}`],
+    [/^(\d+) \/ (\d+)・撮影 (\d+:\d\d)（計算の時刻ちょうど）$/, (m, a, b, t) => `${a} / ${b} · taken ${t} (exactly the calculated time)`],
+    [/^(\d+) \/ (\d+)・撮影 (\d+:\d\d)（計算の(\d+)分(前|後)）$/, (m, a, b, t, n, d) => `${a} / ${b} · taken ${t} (${n} min ${d === '前' ? 'before' : 'after'} the calculated time)`],
+    [/^(\d+) \/ (\d+)・撮影 (\d+:\d\d)$/, (m, a, b, t) => `${a} / ${b} · taken ${t}`],
     [/^これから1年で (\d+) 日$/, (m, n) => `${n} day${n > 1 ? 's' : ''} in the next year`],
     [/^(\d+) 件の記録（見えた (\d+) 回）$/, (m, n, k) => `${n} entr${n > 1 ? 'ies' : 'y'} (seen ${k})`],
     [/^(.+?)から富士山頂$/, (m, a) => `From ${a === '現在地' ? 'your location' : a} to the summit`],
@@ -289,6 +296,7 @@
 <p>This map does not collect information about you. There is no analytics or advertising.</p>
 <ul class="ipriv"><li>Your location is used only inside your browser, to find dates and show you on the map. It is never sent or stored ("Stop showing my location" turns it off).</li>
 <li>Favorites, photo log and settings such as language are saved in this browser (localStorage), not on a server.</li>
+<li>Photo log pictures are resized and saved in this browser (IndexedDB); location and other Exif data are removed. They are never sent to a server. Clearing browser data deletes them too, so use "Save" to keep copies on your device.</li>
 <li>Weather: to show forecasts for dates within 16 days, the coordinates of your spot and Mt. Fuji are sent to <a href="https://open-meteo.com/">Open-Meteo</a>.</li>
 <li>Addresses and place search: coordinates and search words are sent to the Geospatial Information Authority of Japan (GSI).</li>
 <li>Base map and fonts are loaded from GSI and Google Fonts, which receive your IP address and similar request data.</li></ul>
