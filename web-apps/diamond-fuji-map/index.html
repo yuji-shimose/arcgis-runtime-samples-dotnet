@@ -161,8 +161,14 @@ label.f[hidden],#play[hidden]{display:none}
 .favs:empty{display:none}
 .favs b{display:block;font-size:14px;margin-bottom:4px}
 .favs div{display:flex;flex-wrap:wrap;gap:6px}
+.fvl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fvl button{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:start;padding:8px 12px;font-size:14px}
+.fvl .nm{font-weight:700}.fvl .nm::before{content:'★ ';color:#e6a700}
+.fvn{display:grid;gap:2px;font-size:13px;font-weight:400}.fvn small{color:var(--mute)}
+.fvr{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.fvr i{font-style:normal;width:1em}.fvr b{margin-left:auto;font-size:12px}
 .favs button{font-size:14px}
 .favs button[aria-pressed=true]{background:#e6a700;border-color:#e6a700;color:#1a1c1e;font-weight:700}
+.favs button[aria-pressed=true] .fvn small,.favs button[aria-pressed=true] .nm::before{color:inherit}
 .fmsg{font-size:13px;color:var(--mute)}
 .fmsg:empty{display:none}
 #map:not(.z10) .spl{display:none}
@@ -1140,7 +1146,8 @@ function renderFavs(){
   if(favs.length)s.options[0].insertAdjacentHTML('afterend',`<optgroup id="fvg" label="★ お気に入り">${favs.map((f,i)=>`<option value="f${i}">${esc(f.name)}</option>`).join('')}</optgroup>`);
   s.value=cur;if(s.value!==cur)s.value='';
   const fi=favIndex(st.obs);
-  $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><div>${favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===fi}">${esc(f.name)}</button>`).join('')}</div><button type="button" class="favics" id="favics">🔔 お気に入りの見られる日を、まとめてカレンダーに登録（前日に通知）</button>`:'';
+  $('favs').innerHTML=favs.length?`<b>★ お気に入り（${favs.length}）</b><ul class="fvl">${favs.map((f,i)=>`<li><button type="button" data-f="${i}" aria-pressed="${i===fi}"><span class="nm">${esc(f.name)}</span><span class="fvn" data-fn="${i}"><small>次に見える日を計算しています…</small></span></button></li>`).join('')}</ul><button type="button" class="favics" id="favics">🔔 お気に入りの見られる日を、まとめてカレンダーに登録（前日に通知）</button>`:'';
+  if(favs.length)setTimeout(favNext,0);
   if(typeof remindFav==='function')setTimeout(remindFav,0);
   if(typeof guideFirst==='function')setTimeout(guideFirst,600);
   drawSpots();
@@ -1454,6 +1461,26 @@ function icsSave(events,file){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=file;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('cali').onclick=()=>{const e=calEv;if(!e)return;icsSave([icsEvent(e,e.t0+30*60000)],`diamond-fuji-${e.date}.ics`);$('cald').close()};
+// お気に入りごとに、次に見える日（ダイヤモンド富士・パール富士それぞれ）。1地点ずつ、画面を止めないように計算する
+let fnJob=0;
+function favNextOf(f){
+  const now=Date.now(),y=new Date(now+9*3600000).getUTCFullYear(),out={};
+  if(Diamond.sight(f.lat,f.lon,f.h)?.ok===false)return {hidden:true};
+  for(const body of ['sun','moon'])for(const yy of [y,y+1]){if(out[body])break;
+    // 見られる期間（数日続く）ごとに、いちばん良い日（場所の画面の一覧と同じ日）。過ぎていれば、残りの日でいちばん良い日
+    for(const g of yrGet(f.lat,f.lon,f.h,yy,body)){
+      const ds=g.days.filter(d=>d.t>=now-30*60000&&d.t<=now+366*864e5&&(body==='sun'||(()=>{const ph=Diamond.moonPhase(d.t);return ph.illum>=.05&&Diamond.sun(d.t,f.lat,f.lon).alt<0})()));
+      if(!ds.length)continue;
+      out[body]=ds.includes(g.best)?g.best:ds.reduce((a,b)=>Math.abs(a.diff)<=Math.abs(b.diff)?a:b);break}}
+  return out}
+function favNext(){const id=++fnJob;let i=0;
+  const step=()=>{if(id!==fnJob||i>=favs.length)return;const k=i++,f=favs[k],el=$('favs').querySelector(`[data-fn="${k}"]`);
+    if(el){const r=favNextOf(f),td=Date.parse(today()+'T00:00:00+09:00');
+      const row=body=>{const b=r[body];if(!b)return '';const x=TX[body],n=Math.round((Date.UTC(b.y,b.m-1,b.d)-9*3600000-td)/864e5);
+        return `<span class="fvr"><i style="color:${x.c[b.rise?0:1]}">${body==='sun'?'☀':'☾'}</i><span>${b.y!==new Date(Date.now()+9*3600000).getUTCFullYear()?b.y+'年':''}${pDate(b.t)}</span><span>${b.rise?x.rise:x.set} ${hm(b.t)}</span><b>${n<=0?'今日':n===1?'明日':`あと ${n} 日`}</b></span>`};
+      el.innerHTML=r.hidden?'<small>手前の地形で山頂が隠れるため、見られません</small>':(row('sun')+row('moon'))||'<small>これから1年は見られません</small>'}
+    setTimeout(step,0)};
+  step()}
 // お気に入りで、これから1年に見られる日（ダイヤモンド富士とパール富士。月は見えにくい日を除く）
 function favEvents(days=366){
   const now=Date.now(),out=[],y=new Date(now+9*3600000).getUTCFullYear();
