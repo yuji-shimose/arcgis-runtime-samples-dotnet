@@ -1349,9 +1349,12 @@ const pad=n=>String(n).padStart(2,'0');
 const utc=t=>{const d=new Date(t);return `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`};
 function shareUrl(o){const u=new URL(location.origin+location.pathname),q=u.searchParams;
   q.set('b',st.body);
+  if(window.LANG==='en')q.set('lang','en'); // 英語で送ったリンクは英語で開く
   if(o.place){q.set('m','place');q.set('p',o.lat.toFixed(5)+','+o.lon.toFixed(5));q.set('h',String(Math.round((+o.h||0)*10)/10));if(o.name)q.set('n',o.name);if(o.date)q.set('d',o.date)}
   else{q.set('m','date');q.set('d',o.date)}
   return u.toString()}
+// 外へ送る文章（カレンダー・共有）は、英語表示のときは英語にする
+const TO=t=>window.LANG==='en'&&window.trOut?window.trOut(t):t;
 let calEv=null;
 // 地点の高さ：選んだ地点 → 有名な地点・お気に入り（展望台などの高さ）→ 地面＋目の高さ
 function spotH(lat,lon){
@@ -1363,9 +1366,9 @@ function calOpen(name,lat,lon,r){
   const h=spotH(lat,lon);
   const title=`${x.name}（${name}）`,link=shareUrl({place:true,lat,lon,h,name,date});
   const desc=`${word} ${hm(r.t)}ごろ、${st.body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n場所：${lat.toFixed(5)}, ${lon.toFixed(5)}\n${link}`;
-  calEv={title,desc,loc:`${lat.toFixed(5)},${lon.toFixed(5)}`,t0:r.t-30*60000,t1:r.t+15*60000,lat,lon,date};
+  calEv={title:TO(title),desc:TO(desc),loc:`${lat.toFixed(5)},${lon.toFixed(5)}`,t0:r.t-30*60000,t1:r.t+15*60000,lat,lon,date};
   $('calt').textContent=`${dt.getUTCMonth()+1}月${dt.getUTCDate()}日（${WD[dt.getUTCDay()]}）${hm(r.t)}　${title}`;
-  $('calg').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+utc(calEv.t0)+'/'+utc(calEv.t1)+'&details='+encodeURIComponent(desc)+'&location='+encodeURIComponent(calEv.loc);
+  $('calg').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(calEv.title)+'&dates='+utc(calEv.t0)+'/'+utc(calEv.t1)+'&details='+encodeURIComponent(calEv.desc)+'&location='+encodeURIComponent(calEv.loc);
   $('cald').showModal();
 }
 $('calx').onclick=()=>$('cald').close();
@@ -1377,10 +1380,10 @@ function icsEvent(e,tEv){
   const d=new Date(tEv+9*3600000),eve=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-1,10);
   return ['BEGIN:VEVENT',`UID:${Math.round(e.t0)}-${e.lat.toFixed(4)}-${e.lon.toFixed(4)}@diamond-fuji-map`,`DTSTAMP:${utc(Date.now())}`,
     `DTSTART:${utc(e.t0)}`,`DTEND:${utc(e.t1)}`,`SUMMARY:${icsEsc(e.title)}`,`DESCRIPTION:${icsEsc(e.desc)}`,`LOCATION:${icsEsc(e.loc)}`,`GEO:${e.lat.toFixed(5)};${e.lon.toFixed(5)}`,
-    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:明日 ${icsEsc(e.title)}`,`TRIGGER;VALUE=DATE-TIME:${utc(eve)}`,'END:VALARM',
-    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:まもなく ${icsEsc(e.title)}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT']}
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${TO('明日')} ${icsEsc(e.title)}`,`TRIGGER;VALUE=DATE-TIME:${utc(eve)}`,'END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${TO('まもなく')} ${icsEsc(e.title)}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT']}
 function icsSave(events,file){
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//diamond-fuji-map//JA','X-WR-CALNAME:ダイヤモンド富士・パール富士',...events.flat(),'END:VCALENDAR'].join('\r\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//diamond-fuji-map//JA','X-WR-CALNAME:'+TO('ダイヤモンド富士・パール富士'),...events.flat(),'END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=file;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('cali').onclick=()=>{const e=calEv;if(!e)return;icsSave([icsEvent(e,e.t0+30*60000)],`diamond-fuji-${e.date}.ics`);$('cald').close()};
@@ -1393,7 +1396,7 @@ function favEvents(days=366){
 function favIcs(){
   const ev=favEvents();if(!ev.length){fmsg('お気に入りで、これから1年に見られる日はありません');return}
   icsSave(ev.map(({f,body,b})=>{const x=TX[body],title=`${x.name}（${f.name}）`,link=shareUrl({place:true,lat:f.lat,lon:f.lon,h:f.h,name:f.name,date:`${b.y}-${pad(b.m)}-${pad(b.d)}`});
-    return icsEvent({title,desc:`${b.rise?x.rise:x.set} ${hm(b.t)}ごろ、${body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n${link}`,loc:`${f.lat.toFixed(5)},${f.lon.toFixed(5)}`,t0:b.t-30*60000,t1:b.t+15*60000,lat:f.lat,lon:f.lon},b.t)}),'diamond-fuji-favorites.ics');
+    return icsEvent({title:TO(title),desc:TO(`${b.rise?x.rise:x.set} ${hm(b.t)}ごろ、${body==='sun'?'太陽':'月'}の中心が富士山頂に重なります。\n${link}`),loc:`${f.lat.toFixed(5)},${f.lon.toFixed(5)}`,t0:b.t-30*60000,t1:b.t+15*60000,lat:f.lat,lon:f.lon},b.t)}),'diamond-fuji-favorites.ics');
   fmsg(`お気に入りの ${ev.length} 件をカレンダー用のファイルにしました`)}
 // 開いたとき：今日・明日にお気に入りで見られるなら、上にお知らせを出す
 // 使い方の案内：初めて開いたときに1回だけ出す（メニューの「使い方」からいつでも見られる）
@@ -1709,8 +1712,8 @@ $('shareb').onclick=async()=>{
   let url,text;
   if(place){const o=st.obs;url=shareUrl({place:true,lat:o.lat,lon:o.lon,h:o.h,name:o.name});text=`${o.name||'この場所'}から見る${x.name}`}
   else{const {y,m,d}=parseDate();if(!y)return;url=shareUrl({date:$('date').value});text=`${m}月${d}日（${WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}）に${x.name}が見える場所`}
-  if(navigator.share){try{await navigator.share({title:x.name+'マップ',text,url});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(url);fmsg('リンクをコピーしました。LINE やメールに貼り付けて送れます')}catch(e){prompt('このリンクをコピーしてください',url)}
+  if(navigator.share){try{await navigator.share({title:TO(x.name+'マップ'),text:TO(text),url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);fmsg('リンクをコピーしました。LINE やメールに貼り付けて送れます')}catch(e){prompt(TO('このリンクをコピーしてください'),url)}
 };
 // 結果を書き換える前に、お気に入り・共有ボタンを下の置き場に戻す（一緒に消えないように）
 // r を書き換える前に、その中のボタンを下へ戻す（ほかのモードの結果に置いたボタンは動かさない）

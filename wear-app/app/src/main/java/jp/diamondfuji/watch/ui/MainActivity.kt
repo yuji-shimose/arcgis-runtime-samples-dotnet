@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.ui
 
+import jp.diamondfuji.watch.data.L
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity(), AppModel {
 
     private val notifyPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val locPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { g ->
-        if (g.values.any { it }) useCurrentLocation() else { afterLocation = null; message = "位置情報が許可されていません" }
+        if (g.values.any { it }) useCurrentLocation() else { afterLocation = null; message = L.t("位置情報が許可されていません", "Location permission denied") }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +91,7 @@ class MainActivity : ComponentActivity(), AppModel {
         busy = true
         lifecycleScope.launch {
             val r = withContext(Dispatchers.Default) { runCatching { Repo.refresh(this@MainActivity) } }
-            r.onSuccess { result = it }.onFailure { message = "計算できませんでした" }
+            r.onSuccess { result = it }.onFailure { message = L.t("計算できませんでした", "Calculation failed") }
             busy = false
         }
     }
@@ -120,10 +121,10 @@ class MainActivity : ComponentActivity(), AppModel {
 
     override fun addFavoriteAt(lat: Double, lon: Double) = saveFavorite(lat, lon, null)
 
-    override fun addFavoriteByCoords() = askText("緯度, 経度（例：35.3443, 138.5613）") { t ->
+    override fun addFavoriteByCoords() = askText(L.t("緯度, 経度（例：35.3443, 138.5613）", "Lat, lon (e.g. 35.3443, 138.5613)")) { t ->
         if (t == null) return@askText
         val c = Repo.parseCoords(t)
-        if (c == null) message = "日本の範囲の緯度・経度を入れてください（例：35.3443, 138.5613）"
+        if (c == null) message = L.t("日本の範囲の緯度・経度を入れてください（例：35.3443, 138.5613）", "Enter a lat, lon in Japan (e.g. 35.3443, 138.5613)")
         else saveFavorite(c.first, c.second, c.third)
     }
 
@@ -135,10 +136,10 @@ class MainActivity : ComponentActivity(), AppModel {
         given ?: FujiCalc.groundEye(lat, lon) ?: gps ?: 0.0
     }
 
-    private fun saveFavorite(lat: Double, lon: Double, h: Double?, gps: Double? = null) = askText("お気に入りの名前") { name ->
-        if (name == null) { message = "登録をやめました"; return@askText }
+    private fun saveFavorite(lat: Double, lon: Double, h: Double?, gps: Double? = null) = askText(L.t("お気に入りの名前", "Favorite name")) { name ->
+        if (name == null) { message = L.t("登録をやめました", "Cancelled"); return@askText }
         lifecycleScope.launch {
-            val s = Spot(name.trim().ifEmpty { "地点 ${favorites.size + 1}" }, lat, lon, heightAt(lat, lon, h, gps))
+            val s = Spot(name.trim().ifEmpty { L.t("地点 ${favorites.size + 1}", "Place ${favorites.size + 1}") }, lat, lon, heightAt(lat, lon, h, gps))
             favorites = Repo.addFavorite(this@MainActivity, s)
             lifecycleScope.launch(Dispatchers.Default) { runCatching { Repo.scheduleFavoriteNotifications(this@MainActivity) } }
             choose(s)
@@ -149,7 +150,7 @@ class MainActivity : ComponentActivity(), AppModel {
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(RemoteInput.Builder(TEXT_KEY).setLabel(label).build()))
         onText = then
-        runCatching { textInput.launch(intent) }.onFailure { onText = null; message = "文字を入力できませんでした" }
+        runCatching { textInput.launch(intent) }.onFailure { onText = null; message = L.t("文字を入力できませんでした", "Text input unavailable") }
     }
 
     private fun withLocation(then: (Double, Double, Double?) -> Unit) {
@@ -167,15 +168,15 @@ class MainActivity : ComponentActivity(), AppModel {
             if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.GPS_PROVIDER); add(LocationManager.NETWORK_PROVIDER)
         }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        if (providers.isEmpty()) { afterLocation = null; message = "位置情報がオフになっています"; return }
+        if (providers.isEmpty()) { afterLocation = null; message = L.t("位置情報がオフになっています", "Location is off"); return }
         busy = true
-        message = "現在地を調べています…"
+        message = L.t("現在地を調べています…", "Finding your location…")
         lm.getCurrentLocation(providers.first(), null, Executors.newSingleThreadExecutor()) { loc: Location? ->
             val l = loc ?: providers.firstNotNullOfOrNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
             runOnUiThread {
                 busy = false
                 val then = afterLocation; afterLocation = null
-                if (l == null) { message = "現在地が分かりませんでした"; return@runOnUiThread }
+                if (l == null) { message = L.t("現在地が分かりませんでした", "Could not find your location"); return@runOnUiThread }
                 message = null
                 // GPS の高度は、標高データの範囲外のときだけ使う
                 then?.invoke(l.latitude, l.longitude, if (l.hasAltitude()) l.altitude else null)

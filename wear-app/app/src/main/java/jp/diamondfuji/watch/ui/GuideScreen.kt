@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.ui
 
+import jp.diamondfuji.watch.data.L
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -40,6 +41,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+private val DIR16E = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
 private val DIR16 = arrayOf("北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西")
 
 /** 時計の向き（12時の方向が北から何度か）。センサーがなければ null */
@@ -73,23 +75,23 @@ internal fun GuideScreen(a: AppModel, heading: Float? = rememberHeading()) {
     val r = a.result
     val spot = a.spot
     Page {
-        item { Text("富士山頂の方角", fontSize = 12.sp, color = Color.LightGray) }
-        if (r == null) { item { Text("計算しています…") }; return@Page }
+        item { Text(L.t("富士山頂の方角", "Direction to the summit"), fontSize = 12.sp, color = Color.LightGray) }
+        if (r == null) { item { Text(L.t("計算しています…", "Calculating…")) }; return@Page }
         val az = r.az
         item {
-            val dn = "${DIR16[((az / 22.5).roundToInt()) % 16]}（${az.roundToInt()}°）"
+            val dn = if (L.en) "${DIR16E[((az / 22.5).roundToInt()) % 16]} (${az.roundToInt()}°)" else "${DIR16[((az / 22.5).roundToInt()) % 16]}（${az.roundToInt()}°）"
             if (heading == null) Text(dn, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             else {
                 val d = ((az - heading + 540) % 360) - 180
-                Text(if (abs(d) < 5) "正面が富士山頂" else "${if (d > 0) "右" else "左"}へ ${abs(d).roundToInt()}°",
+                Text(if (abs(d) < 5) L.t("正面が富士山頂", "Summit straight ahead") else if (L.en) "Turn ${if (d > 0) "right" else "left"} ${abs(d).roundToInt()}°" else "${if (d > 0) "右" else "左"}へ ${abs(d).roundToInt()}°",
                     fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (abs(d) < 5) Color(0xFF69DB7C) else Color.White)
             }
         }
         item { Compass(az, heading, if (r.next()?.body == Body.MOON) MOON else SUN) }
-        item { Text("${spot.name}から ${"%.0f".format(r.distKm)} km", fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
+        item { Text(L.t("${L.spot(spot.name)}から ${"%.0f".format(r.distKm)} km", "${"%.0f".format(r.distKm)} km from ${L.spot(spot.name)}"), fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
         val e = r.next()
         if (e != null) {
-            item { ListHeader { Text("${Fmt.date(e.t)}の時間割", fontSize = 13.sp) } }
+            item { ListHeader { Text(L.t("${Fmt.date(e.t)}の時間割", "Timeline, ${Fmt.date(e.t)}"), fontSize = 13.sp) } }
             for (p in Plan.of(e, spot.lat, spot.lon)) item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     val c = if (p.main) (if (e.body == Body.SUN) SUN else MOON) else Color.White
@@ -98,7 +100,7 @@ internal fun GuideScreen(a: AppModel, heading: Float? = rememberHeading()) {
                 }
             }
         }
-        item { Text("方位は時計のセンサーの目安です", fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center) }
+        item { Text(L.t("方位は時計のセンサーの目安です", "Heading is from the watch sensor (approx.)"), fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center) }
     }
 }
 

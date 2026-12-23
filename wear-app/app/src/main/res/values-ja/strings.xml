@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ダイヤモンド富士</string>
+    <string name="tile_label">次のダイヤモンド富士</string>
+    <string name="complication_label">次のダイヤモンド富士・パール富士</string>
+</resources>

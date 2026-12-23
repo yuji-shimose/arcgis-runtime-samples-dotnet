@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.work
 
+import jp.diamondfuji.watch.data.L
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -41,14 +42,14 @@ class NotifyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             if (Repo.favorites(ctx).none { it.name == name }) return Result.success()
             val rise = inputData.getBoolean("rise", true)
             val how = Fmt.how(Event(body, t, rise, 0.0))
-            show(ctx, inputData.getInt("id", 100), "明日は${Fmt.name(body)}", "★${name}・${Fmt.hm(t)}ごろ（${how}）")
+            show(ctx, inputData.getInt("id", 100), L.t("明日は${Fmt.name(body)}", "Tomorrow: ${Fmt.name(body)}"), L.t("★${name}・${Fmt.hm(t)}ごろ（${how}）", "★${name} · around ${Fmt.hm(t)} (${how})"))
             return Result.success()
         }
         // 地点を変えた後の古い予約なら出さない
         val e = Repo.cached(ctx)?.events?.firstOrNull { it.body == body && it.t == t } ?: return Result.success()
         val spot = Repo.spot(ctx).name
-        val title = if (kind == "eve") "明日は${Fmt.name(body)}" else "まもなく${Fmt.name(body)}"
-        val text = "${spot}・${Fmt.hm(t)}ごろ（${Fmt.how(e)}）" + (Fmt.moon(e)?.let { "・$it" } ?: "")
+        val title = if (kind == "eve") L.t("明日は${Fmt.name(body)}", "Tomorrow: ${Fmt.name(body)}") else L.t("まもなく${Fmt.name(body)}", "Soon: ${Fmt.name(body)}")
+        val text = L.t("${spot}・${Fmt.hm(t)}ごろ（${Fmt.how(e)}）", "${L.spot(spot)} · around ${Fmt.hm(t)} (${Fmt.how(e)})") + (Fmt.moon(e)?.let { "${Fmt.SEP}$it" } ?: "")
         show(ctx, body.ordinal * 10 + if (kind == "eve") 1 else 2, title, text)
         return Result.success()
     }
@@ -57,8 +58,8 @@ class NotifyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         const val CHANNEL = "next"
 
         fun createChannel(ctx: Context) {
-            val ch = NotificationChannel(CHANNEL, "見られる日のお知らせ", NotificationManager.IMPORTANCE_HIGH)
-            ch.description = "前日の夜と30分前に知らせます（お気に入りの地点は前日の夜）"
+            val ch = NotificationChannel(CHANNEL, L.t("見られる日のお知らせ", "Viewing reminders"), NotificationManager.IMPORTANCE_HIGH)
+            ch.description = L.t("前日の夜と30分前に知らせます（お気に入りの地点は前日の夜）", "The evening before and 30 minutes before (favorites: the evening before)")
             ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
 

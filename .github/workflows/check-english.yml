@@ -1,0 +1,37 @@
+# 英語表示の訳し忘れを調べる（web-apps/diamond-fuji-map/tools/check-en.js）
+# 英語で主な画面を開き、日本語のまま残った文字があれば失敗にする
+name: Check English display
+
+on:
+  pull_request:
+    paths:
+      - "web-apps/diamond-fuji-map/**"
+      - ".github/workflows/check-english.yml"
+  push:
+    branches: [master]
+    paths:
+      - "web-apps/diamond-fuji-map/**"
+      - ".github/workflows/check-english.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web-apps/diamond-fuji-map
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm i --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Check
+        run: node tools/check-en.js

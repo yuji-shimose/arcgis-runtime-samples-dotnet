@@ -1,5 +1,6 @@
 package jp.diamondfuji.watch.ui
 
+import jp.diamondfuji.watch.data.L
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,16 +107,16 @@ internal fun Home(a: AppModel, go: (String) -> Unit) {
         item {
             Chip(
                 onClick = { go("spots") },
-                label = { Text(spot.name, maxLines = 1) },
-                secondaryLabel = { Text(r?.let { "富士山まで ${"%.0f".format(it.distKm)} km" } ?: "場所を変える", maxLines = 1) },
+                label = { Text(L.spot(spot.name), maxLines = 1) },
+                secondaryLabel = { Text(r?.let { L.t("富士山まで ${"%.0f".format(it.distKm)} km", "${"%.0f".format(it.distKm)} km to Mt. Fuji") } ?: L.t("場所を変える", "Change place"), maxLines = 1) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (r == null || a.busy) item { Busy(a.message ?: "計算しています…") }
+        if (r == null || a.busy) item { Busy(a.message ?: L.t("計算しています…", "Calculating…")) }
         else {
             if (r.sightOk == false) item {
-                Text("手前の地形で山頂が隠れます。日時は計算上の参考です。", color = WARN, fontSize = 12.sp,
+                Text(L.t("手前の地形で山頂が隠れます。日時は計算上の参考です。", "Terrain hides the summit. Times are for reference only."), color = WARN, fontSize = 12.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
             }
             for (b in Body.entries) item {
@@ -124,13 +125,13 @@ internal fun Home(a: AppModel, go: (String) -> Unit) {
             }
         }
         a.message?.takeIf { !a.busy }?.let { m -> item { Text(m, color = WARN, fontSize = 12.sp, textAlign = TextAlign.Center) } }
-        item { Chip(onClick = { go("list") }, label = { Text("1年間の予定") }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
-        item { Chip(onClick = { go("guide") }, label = { Text("方角と時間割") }, secondaryLabel = { Text("時計を向けて富士山頂を探す", fontSize = 11.sp) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
-        item { Chip(onClick = { go("map") }, label = { Text("地図") }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
+        item { Chip(onClick = { go("list") }, label = { Text(L.t("1年間の予定", "Next 12 months")) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
+        item { Chip(onClick = { go("guide") }, label = { Text(L.t("方角と時間割", "Direction & timeline")) }, secondaryLabel = { Text(L.t("時計を向けて富士山頂を探す", "Point the watch to find the summit"), fontSize = 11.sp) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
+        item { Chip(onClick = { go("map") }, label = { Text(L.t("地図", "Map")) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors()) }
         item {
             ToggleChip(
                 checked = a.notifyOn, onCheckedChange = { a.setNotify(it) },
-                label = { Text("通知") }, secondaryLabel = { Text("前日19時と30分前・★も前日", fontSize = 11.sp) },
+                label = { Text(L.t("通知", "Notifications")) }, secondaryLabel = { Text(L.t("前日19時と30分前・★も前日", "7 pm the day before & 30 min before; ★ the day before"), fontSize = 11.sp) },
                 toggleControl = { Switch(checked = a.notifyOn) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -150,15 +151,15 @@ private fun Busy(text: String) {
 private fun NextCard(b: Body, e: Event?, onClick: () -> Unit) {
     val c = if (b == Body.SUN) SUN else MOON
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text("次の${Fmt.name(b)}", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(L.t("次の${Fmt.name(b)}", "Next ${Fmt.name(b)}"), color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         if (e == null) {
-            Text("1年以内にありません", fontSize = 14.sp)
+            Text(L.t("1年以内にありません", "None within a year"), fontSize = 14.sp)
         } else {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(Fmt.date(e.t), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(" ${Fmt.hm(e.t)}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c)
             }
-            Text("${Fmt.days(e.t)}・${Fmt.how(e)}", fontSize = 12.sp)
+            Text("${Fmt.days(e.t)}${Fmt.SEP}${Fmt.how(e)}", fontSize = 12.sp)
             Fmt.moon(e)?.let { Text(it, fontSize = 11.sp, color = Color.LightGray) }
         }
     }
@@ -168,17 +169,17 @@ private fun NextCard(b: Body, e: Event?, onClick: () -> Unit) {
 internal fun EventList(a: AppModel) {
     val r = a.result
     Page {
-        item { ListHeader { Text("1年間の予定") } }
-        if (r == null) { item { Busy("計算しています…") }; return@Page }
+        item { ListHeader { Text(L.t("1年間の予定", "Next 12 months")) } }
+        if (r == null) { item { Busy(L.t("計算しています…", "Calculating…")) }; return@Page }
         val now = System.currentTimeMillis()
         val list = r.events.filter { it.t >= now - 5 * 60_000 }
-        if (list.isEmpty()) item { Text("見られる日がありません", textAlign = TextAlign.Center) }
+        if (list.isEmpty()) item { Text(L.t("見られる日がありません", "No dates"), textAlign = TextAlign.Center) }
         items(list.size) { i ->
             val e = list[i]; val c = if (e.body == Body.SUN) SUN else MOON
             Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                Text("${Fmt.short(e.body)}・${Fmt.how(e)}", color = c, fontSize = 11.sp)
+                Text("${Fmt.short(e.body)}${Fmt.SEP}${Fmt.how(e)}", color = c, fontSize = 11.sp)
                 Text("${Fmt.date(e.t)} ${Fmt.hm(e.t)}", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(Fmt.days(e.t, now) + (Fmt.moon(e)?.let { "・$it" } ?: ""), fontSize = 11.sp, color = Color.LightGray)
+                Text(Fmt.days(e.t, now) + (Fmt.moon(e)?.let { "${Fmt.SEP}$it" } ?: ""), fontSize = 11.sp, color = Color.LightGray)
             }
         }
     }
@@ -187,42 +188,42 @@ internal fun EventList(a: AppModel) {
 @Composable
 internal fun Spots(a: AppModel, go: (String) -> Unit = {}, back: () -> Unit) {
     Page {
-        item { ListHeader { Text("場所を選ぶ") } }
-        item { ListHeader { Text("★ お気に入り", fontSize = 12.sp, color = FAV) } }
+        item { ListHeader { Text(L.t("場所を選ぶ", "Choose a place")) } }
+        item { ListHeader { Text(L.t("★ お気に入り", "★ Favorites"), fontSize = 12.sp, color = FAV) } }
         for (f in a.favorites) item {
             Chip(
                 onClick = { a.choose(f); back() },
                 label = { Text(f.name, maxLines = 2) },
-                secondaryLabel = { Text("標高 ${"%,d".format(f.h.toInt())} m") },
+                secondaryLabel = { Text(L.t("標高 ${"%,d".format(f.h.toInt())} m", "Elev. ${"%,d".format(f.h.toInt())} m")) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         item {
             Chip(
-                onClick = { go("favadd") }, label = { Text("＋ お気に入りを追加") },
+                onClick = { go("favadd") }, label = { Text(L.t("＋ お気に入りを追加", "＋ Add favorite")) },
                 colors = ChipDefaults.chipColors(backgroundColor = FAV, contentColor = Color.Black),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (a.favorites.isNotEmpty()) item {
-            Chip(onClick = { go("favedit") }, label = { Text("お気に入りを削除") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+            Chip(onClick = { go("favedit") }, label = { Text(L.t("お気に入りを削除", "Remove favorites")) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
         }
-        item { ListHeader { Text("撮影地", fontSize = 12.sp) } }
+        item { ListHeader { Text(L.t("撮影地", "Popular spots"), fontSize = 12.sp) } }
         item {
             Chip(
                 onClick = { a.requestCurrentLocation(); back() },
-                label = { Text("現在地") }, secondaryLabel = { Text("GPS で調べる") },
+                label = { Text(L.t("現在地", "Your location")) }, secondaryLabel = { Text(L.t("GPS で調べる", "Use GPS")) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         for (g in SPOT_GROUPS) {
-            item { ListHeader { Text(g.name, fontSize = 12.sp, textAlign = TextAlign.Center) } }
+            item { ListHeader { Text(L.group(g.name), fontSize = 12.sp, textAlign = TextAlign.Center) } }
             for (s in g.spots) item {
                 Chip(
                     onClick = { a.choose(s); back() },
-                    label = { Text(s.name, maxLines = 2) },
-                    secondaryLabel = { Text("標高 ${"%,d".format(s.h.toInt())} m") },
+                    label = { Text(L.spot(s.name), maxLines = 2) },
+                    secondaryLabel = { Text(L.t("標高 ${"%,d".format(s.h.toInt())} m", "Elev. ${"%,d".format(s.h.toInt())} m")) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -235,20 +236,20 @@ internal fun Spots(a: AppModel, go: (String) -> Unit = {}, back: () -> Unit) {
 @Composable
 internal fun FavAdd(a: AppModel, go: (String) -> Unit, done: () -> Unit) {
     Page {
-        item { ListHeader { Text("お気に入りを追加") } }
+        item { ListHeader { Text(L.t("お気に入りを追加", "Add favorite")) } }
         item {
-            Chip(onClick = { a.addFavoriteHere(); done() }, label = { Text("現在地") },
-                secondaryLabel = { Text("GPS で調べて登録") }, modifier = Modifier.fillMaxWidth())
+            Chip(onClick = { a.addFavoriteHere(); done() }, label = { Text(L.t("現在地", "Your location")) },
+                secondaryLabel = { Text(L.t("GPS で調べて登録", "Save from GPS")) }, modifier = Modifier.fillMaxWidth())
         }
         item {
-            Chip(onClick = { go("pick") }, label = { Text("地図で選ぶ") },
-                secondaryLabel = { Text("十字の位置を登録") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+            Chip(onClick = { go("pick") }, label = { Text(L.t("地図で選ぶ", "Pick on the map")) },
+                secondaryLabel = { Text(L.t("十字の位置を登録", "Save the crosshair point")) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
         }
         item {
-            Chip(onClick = { a.addFavoriteByCoords(); done() }, label = { Text("緯度・経度を入力") },
-                secondaryLabel = { Text("例：35.3443, 138.5613") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+            Chip(onClick = { a.addFavoriteByCoords(); done() }, label = { Text(L.t("緯度・経度を入力", "Enter lat, lon")) },
+                secondaryLabel = { Text(L.t("例：35.3443, 138.5613", "e.g. 35.3443, 138.5613")) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
         }
-        item { Text("登録するときに名前を入力します", fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
+        item { Text(L.t("登録するときに名前を入力します", "You'll name it when saving"), fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center) }
     }
 }
 
@@ -257,14 +258,14 @@ internal fun FavAdd(a: AppModel, go: (String) -> Unit, done: () -> Unit) {
 internal fun FavEdit(a: AppModel) {
     var armed by remember { mutableStateOf<Spot?>(null) }
     Page {
-        item { ListHeader { Text("お気に入りを削除") } }
-        if (a.favorites.isEmpty()) item { Text("お気に入りはありません", textAlign = TextAlign.Center) }
+        item { ListHeader { Text(L.t("お気に入りを削除", "Remove favorites")) } }
+        if (a.favorites.isEmpty()) item { Text(L.t("お気に入りはありません", "No favorites"), textAlign = TextAlign.Center) }
         for (f in a.favorites) item {
             val on = armed == f
             Chip(
                 onClick = { if (on) { a.removeFavorite(f); armed = null } else armed = f },
                 label = { Text(f.name, maxLines = 1) },
-                secondaryLabel = { Text(if (on) "もう一度押すと削除" else "押して選ぶ", color = if (on) WARN else Color.LightGray) },
+                secondaryLabel = { Text(if (on) L.t("もう一度押すと削除", "Tap again to remove") else L.t("押して選ぶ", "Tap to select"), color = if (on) WARN else Color.LightGray) },
                 colors = if (on) ChipDefaults.chipColors(backgroundColor = Color(0xFF5C1F1F)) else ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
