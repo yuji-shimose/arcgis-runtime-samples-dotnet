@@ -912,7 +912,8 @@ function drawLines(done){
         const hid=s[s.length-1].vis===false;
         if(!hid)L.polyline(s.map(p=>[p.lat,p.lon]),{pane:'lines',color:col,weight:7,opacity:.25,lineCap:'round',interactive:false}).addTo(lineLy);
         const pl=L.polyline(s.map(p=>[p.lat,p.lon]),hid?{pane:'lines',color:col,weight:2,opacity:.6,dashArray:'3 6',bubblingMouseEvents:false}:{pane:'lines',color:col,weight:3.5,lineCap:'round',bubblingMouseEvents:false}).addTo(lineLy);
-        pl.on('mousemove click',e=>{const q=s.reduce((a,b)=>map.distance(e.latlng,[a.lat,a.lon])<map.distance(e.latlng,[b.lat,b.lon])?a:b);
+        pl.on('mousemove click',e=>{if(e.type==='click'){const h=spotHit(e);if(h){h.go();return}} // 線の上の地点の近くをタップしたら、その地点を選ぶ
+          const q=s.reduce((a,b)=>map.distance(e.latlng,[a.lat,a.lon])<map.distance(e.latlng,[b.lat,b.lon])?a:b);
           pl.bindTooltip(`${word} ${hm(q.t)}・富士山から ${q.km.toFixed(0)} km・標高 ${Math.round(q.h)} m${q.vis===false?'（地形で山頂が隠れる）':''}`,{sticky:true,className:'tm'}).openTooltip(e.latlng)});
       }
       for(const km of[30,60,100,150]){
@@ -1098,6 +1099,8 @@ $('here').onclick=()=>{
 };
 
 map.on('click',e=>{if(picking){map.panTo(e.latlng);return}
+  // 印や地点名の近くをタップしたら、その地点を選んだことにする（小さな印をぴったり押さなくてよい）
+  const h=spotHit(e);if(h){e.spotHit=true;h.go();return}
   // 日付から場所を探す：地図をタップすると、その地点で「場所から日付を探す」へ（カード表示中は閉じるだけ）
   if(st.mode!=='place'){if($('spinfo').hidden)setPlace(e.latlng.lat,e.latlng.lng,'地図で選んだ地点');return}$('spot').value='';const z=Diamond.demAt(e.latlng.lat,e.latlng.lng);if(z!=null)$('oh').value=(Math.round((z+Diamond.EYE)*10)/10);
   st.obs={lat:e.latlng.lat,lon:e.latlng.lng,h:+$('oh').value||0,name:''};save();setMode('place');calcObs()});
@@ -1301,16 +1304,27 @@ function showInfo(el){const b=$('spinfo');b.querySelector('.in').replaceChildren
 function hideInfo(){const b=$('spinfo');if(b.hidden)return;b.hidden=true;$('hint').style.visibility=''}
 $('spinfo').querySelector('.x').onclick=hideInfo;
 L.DomEvent.disableClickPropagation($('spinfo'));L.DomEvent.disableScrollPropagation($('spinfo'));
-map.on('click',hideInfo);
+map.on('click',e=>{if(!e.spotHit)hideInfo()});
+// タップの当たり判定：印の中心から HIT px 以内なら一番近い印、それ以外は地点名の上なら、その地点
+const HIT=24;let hits=[];
+function spotHit(e){
+  const p=e.containerPoint;let best=null,bd=HIT;
+  for(const h of hits){const d=map.latLngToContainerPoint(h.mk.getLatLng()).distanceTo(p);if(d<bd){bd=d;best=h}}
+  if(best)return best;
+  const o=e.originalEvent;if(!o||o.clientX==null)return null;
+  for(const h of hits){const el=h.mk.getTooltip()?.getElement();if(!el)continue;const r=el.getBoundingClientRect();
+    if(r.width&&o.clientX>=r.left-4&&o.clientX<=r.right+4&&o.clientY>=r.top-4&&o.clientY<=r.bottom+4)return h}
+  return null}
 function drawSpots(){
   hideInfo();resDesc();
-  spotLy.clearLayers();favLy.clearLayers();
+  spotLy.clearLayers();favLy.clearLayers();hits=[];
   const date=st.mode==='date',{y,m,d}=parseDate(),body=st.body;
   const put=(ly,name,lat,lon,h,cls,label,onPick)=>{
     let r=null;if(date){if(!y)return;r=dayRec(lat,lon,h,y,m,d,body);if(!r)return}
     const mk=L.circleMarker([lat,lon],{pane:'top',radius:date?7:5,className:cls,weight:2,fillOpacity:1}).bindTooltip(label,{permanent:true,direction:'right',offset:[6,0],className:'lbl'+(date||cls==='fvm'?'':' spl')});
-    mk.on('click',e=>{L.DomEvent.stop(e);date?showInfo(spotPop(name,lat,lon,r)):onPick()});
-    mk.addTo(ly);
+    const go=()=>date?showInfo(spotPop(name,lat,lon,r)):onPick();
+    mk.on('click',e=>{L.DomEvent.stop(e);go()});
+    mk.addTo(ly);hits.push({mk,go});
     if(date)seen.push({name,lat,lon,r,fav:cls==='fvm'});
   };
   const seen=[];
