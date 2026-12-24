@@ -3,7 +3,7 @@
 // 住所に ? 以降（地点名・座標・お気に入りの名前など）が付いたページでは数えない（送る住所に含まれないようにするため）。
 // 言語の指定（?lang=en）だけのときは数える。
 (() => {
-  const TOKEN = '';
+  const TOKEN = 'e66a9a3a9d794e82b691baf093db2f79';
   const q = new URLSearchParams(location.search); q.delete('lang');
   const on = !!TOKEN && ![...q.keys()].length && !location.hash && !/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.protocol !== 'file:';
   window.FUJI_STATS = !!TOKEN;
