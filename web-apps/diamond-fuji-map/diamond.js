@@ -320,6 +320,7 @@
     return { ok: worst.margin > 0, margin: worst.margin, ang: worst.ang, at: worst };
   }
 
-  root.Diamond = { FUJI, toSummit, sun, moon, moonPhase, events, yearFor, dayFor, lineFor, jst0, setDem, demAt, sight, EYE };
+  // V：index.html が求める版。足りなければ index.html が古い保存を消して読み直す
+  root.Diamond = { V: 2, FUJI, toSummit, sun, moon, moonPhase, events, yearFor, dayFor, lineFor, jst0, setDem, demAt, sight, EYE };
   if (typeof module !== 'undefined') module.exports = root.Diamond;
 })(typeof window !== 'undefined' ? window : globalThis);

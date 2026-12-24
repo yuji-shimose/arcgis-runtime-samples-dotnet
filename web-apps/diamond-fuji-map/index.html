@@ -728,6 +728,13 @@ table.lgdt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numer
 <script src="lib/leaflet.js"></script>
 <script src="diamond.js"></script>
 <script>
+// 保存した古い計算ファイルが残っていて、このページと食い違うとき：古い保存を消して1回だけ読み直す
+if(!(window.Diamond&&Diamond.V>=2)){let n=0;try{n=+sessionStorage.getItem('df-reload')||0;sessionStorage.setItem('df-reload',n+1)}catch(e){}
+  if(n<1)(window.caches?caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('app-')).map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{})
+    .then(()=>Promise.all(['diamond.js','i18n.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})))).then(()=>location.reload())}
+else try{sessionStorage.removeItem('df-reload')}catch(e){}
+</script>
+<script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
