@@ -2,7 +2,7 @@
 // CODE に GoatCounter で決めた名前（https://○○.goatcounter.com の ○○）を入れると数え始める。空なら何もしない。
 // 送るのはページの場所（地点名・座標などの ? 以降は送らない）・どこから来たか・画面の大きさ・ブラウザの種類だけ。
 (() => {
-  const CODE = '';
+  const CODE = 'fujimap';
   window.FUJI_GC = CODE;
   if (!CODE || /^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol === 'file:') return;
   window.goatcounter = { endpoint: `https://${CODE}.goatcounter.com/count`, path: () => location.pathname };
