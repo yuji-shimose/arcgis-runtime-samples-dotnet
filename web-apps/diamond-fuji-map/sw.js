@@ -5,7 +5,7 @@
 // ・計算用データ・地図ライブラリ（Leaflet）・フォント：保存した物を使い、裏で新しい物に入れ替える
 // ・背景地図：見た範囲を保存（最大 1500 枚）。天気・住所検索はネットのみ
 const V = 'v2', APP = 'app-' + V, TILE = 'tiles';
-const CORE = ['./', 'index.html', 'i18n.js', 'diamond.js', 'manifest.webmanifest', 'icon-192.png',
+const CORE = ['./', 'index.html', 'i18n.js', 'diamond.js', 'count.js', 'manifest.webmanifest', 'icon-192.png',
   'data/dem.json', 'data/dem_fine.png', 'data/dem_wide.png', 'data/reach.json', 'data/reach.png',
   'data/land.geojson', 'data/cities.geojson', 'data/muni.json', 'lib/leaflet.js', 'lib/leaflet.css'];
 self.addEventListener('install', e => {
@@ -20,6 +20,8 @@ self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return;
   const u = new URL(q.url);
   if (/open-meteo|msearch|mreversegeocoder/.test(u.hostname)) return; // ネットのみ
+  // 地点ごとのページ（spots/）は保存しない（地図のページの保存を上書きしないように）
+  if (u.origin === location.origin && u.pathname.startsWith(new URL('spots/', self.registration.scope).pathname)) return;
   if (q.mode === 'navigate') {
     e.respondWith(fetch(q, { cache: 'no-cache' }).then(r => { const k = r.clone(); caches.open(APP).then(c => c.put('index.html', k)); return r })
       .catch(() => caches.match('index.html', { ignoreSearch: true }).then(r => r || caches.match('./'))));

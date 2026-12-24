@@ -82,6 +82,7 @@
     '日付・地点': 'Date / place', '計算': 'Calc.', '撮影': 'Photo', '差': 'Diff.',
     '次に見える日を計算しています…': 'Finding the next date…', '手前の地形で山頂が隠れるため、見られません': 'Not visible: terrain hides the summit', 'これから1年は見られません': 'Not visible in the coming year',
     '次にここで見られる日': 'Next date here', 'これから1年は、ここでは見られません': 'Not visible here in the coming year',
+    '有名な地点ごとの見られる日（一覧）': 'Dates for well-known spots (list)',
     '設定': 'Settings', 'ヘルプ': 'Help', '言語': 'Language',
     '1日1行・いちばん近い地点（赤字は日曜・祝日、青字は土曜）': 'One row per day, nearest spot (red = Sunday/holiday, blue = Saturday)',
     '新しい順。押すとその日の見え方を開きます。保存先はこのブラウザです。': 'Newest first. Tap to open that day\'s view. Saved in this browser.', '当日の時間割': "Day's timeline", '雲の予報': 'Cloud forecast', '前後の日のずれ': 'Nearby days',
@@ -318,8 +319,8 @@
 <h3>Gray areas</h3>
 <p>Gray areas on the map are where the sun or moon never meets the summit during the year (for Pearl Fuji, within the moon's range): either the sun/moon never comes in the direction of the summit, or terrain hides it. A 1 km square is left clear if any point in it can see it. Places farther than 250 km from Mt. Fuji are not checked.</p>
 <h3>Privacy</h3>
-<p>This map does not collect information about you. There is no analytics or advertising.</p>
-<ul class="ipriv"><li>Your location is used only inside your browser, to find dates and show you on the map. It is never sent or stored ("Stop showing my location" turns it off).</li>
+${window.FUJI_GC ? '<p>This map does not collect information that identifies you. There is no advertising.</p>' : '<p>This map does not collect information about you. There is no analytics or advertising.</p>'}
+<ul class="ipriv">${window.FUJI_GC ? '<li>Visit counts: to learn how often each page is viewed, visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>. No cookies; only the page path (no spot names or coordinates), the referring site, screen size and browser type are sent, and you cannot be identified.</li>' : ''}<li>Your location is used only inside your browser, to find dates and show you on the map. It is never sent or stored ("Stop showing my location" turns it off).</li>
 <li>Favorites, photo log and settings such as language are saved in this browser (localStorage), not on a server.</li>
 <li>Photo log pictures are resized and saved in this browser (IndexedDB); location and other Exif data are removed. They are never sent to a server. Clearing browser data deletes them too, so use "Save" to keep copies on your device.</li>
 <li>Weather: to show forecasts for dates within 16 days, the coordinates of your spot and Mt. Fuji are sent to <a href="https://open-meteo.com/">Open-Meteo</a>.</li>
