@@ -20,6 +20,8 @@ self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return;
   const u = new URL(q.url);
   if (/open-meteo|msearch|mreversegeocoder/.test(u.hostname)) return; // ネットのみ
+  // 地点ごとのページ（spots/）は保存しない（地図のページの保存を上書きしないように）
+  if (u.origin === location.origin && u.pathname.startsWith(new URL('spots/', self.registration.scope).pathname)) return;
   if (q.mode === 'navigate') {
     e.respondWith(fetch(q, { cache: 'no-cache' }).then(r => { const k = r.clone(); caches.open(APP).then(c => c.put('index.html', k)); return r })
       .catch(() => caches.match('index.html', { ignoreSearch: true }).then(r => r || caches.match('./'))));

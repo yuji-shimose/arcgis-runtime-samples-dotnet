@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+
+# 公開のときに tools/build-spots.js で作る物
+web-apps/diamond-fuji-map/spots/
+web-apps/diamond-fuji-map/sitemap.xml
