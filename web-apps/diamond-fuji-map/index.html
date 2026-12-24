@@ -1723,8 +1723,8 @@ $('logimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   catch(err){io.textContent='読み込めませんでした（このマップで書き出した .zip を選んでください）'}};
 $('logb').onclick=logOpen;
 // 利用数を数えているときは、プライバシーの説明を合わせる（count.js）
-if(window.FUJI_GC&&window.LANG!=='en'){$('privl').textContent='このマップは、利用者を特定できる情報を集めていません。広告もありません。';
-  $('privl').nextElementSibling.insertAdjacentHTML('afterbegin','<li>利用数：どのページが何回見られたかを知るために、<a href="https://www.goatcounter.com/">GoatCounter</a> で数えています。Cookie は使わず、送るのはページの場所（地点名や座標は送りません）、どのサイトから来たか、画面の大きさ、ブラウザの種類だけで、個人は特定できません。</li>')}
+if(window.FUJI_STATS&&window.LANG!=='en'){$('privl').textContent='このマップは、利用者を特定できる情報を集めていません。広告もありません。';
+  $('privl').nextElementSibling.insertAdjacentHTML('afterbegin','<li>利用数：どのページが何回見られたかを知るために、<a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> で数えています。Cookie は使わず、個人は特定できません。送るのはページの住所、どのサイトから来たか、画面の大きさ、ブラウザの種類、表示の速さです。住所に地点名や座標が付いたページ（共有リンクなど）では数えません。</li>')}
 if(window.LANG==='en')$('spotsl').href='spots/en/';$('logx').onclick=()=>$('logd').close();
 // 「場所から日付を探す」の結果カードに、その地点の記録の数を出す
 function logBadge(){const el=$('geo').querySelector('.vlog');if(!el||!st.obs)return;
