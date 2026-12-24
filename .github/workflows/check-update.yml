@@ -1,0 +1,43 @@
+# 更新のときのテスト（web-apps/diamond-fuji-map/tools/check-update.js）
+# 古い版（PR の元の master、または直前の master）を開いたブラウザに新しい版が届いても動くかを調べる
+name: Check update
+
+on:
+  pull_request:
+    paths:
+      - "web-apps/diamond-fuji-map/**"
+      - ".github/workflows/check-update.yml"
+  push:
+    branches: [master]
+    paths:
+      - "web-apps/diamond-fuji-map/**"
+      - ".github/workflows/check-update.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web-apps/diamond-fuji-map
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm i --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Check
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE=HEAD~1; fi
+          node tools/check-update.js "$BEFORE"
