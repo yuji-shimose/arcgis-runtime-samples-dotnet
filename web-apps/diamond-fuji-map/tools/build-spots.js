@@ -74,6 +74,7 @@ function page({ lang, title, desc, url, alt, altRel, R, body, ld }) {
 <link rel="icon" href="${R}icon.svg" type="image/svg+xml">
 <meta property="og:type" content="article"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}og.jpg"><meta name="twitter:card" content="summary_large_image">
+<script src="${R}count.js"></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
 <style>${CSS}</style>
 </head>

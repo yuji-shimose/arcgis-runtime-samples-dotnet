@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="count.js"></script>
 <script src="i18n.js"></script>
 <script>if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <title>ダイヤモンド富士・パール富士マップ</title>
@@ -603,7 +604,7 @@ table.lgdt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numer
 <h3>グレーの地域</h3>
 <p>地図のグレーの地域は、1年を通して（パール富士は月の通り道の範囲で）山頂に太陽・月が重ならない場所です。富士山頂の方向に太陽・月が来ない場所と、手前の地形で山頂が隠れる場所が当たります。約1 km四方のマスの中に1か所でも見える地点があればグレーにしていません。富士山から250 kmより遠い所は調べていません。</p>
 <h3>プライバシー</h3>
-<p>このマップは、利用者の情報を集めていません。アクセス解析や広告もありません。</p>
+<p id="privl">このマップは、利用者の情報を集めていません。アクセス解析や広告もありません。</p>
 <ul class="ipriv"><li>現在地：見える日を調べたり、地図に表示したりするために、ブラウザの中だけで使います。どこにも送らず、保存もしません（「現在地の表示をやめる」で止められます）。</li>
 <li>お気に入り・撮影記録・言語などの設定：このブラウザの中（localStorage）に保存します。サーバーには送りません。</li>
 <li>撮影記録の写真：このブラウザの中（IndexedDB）に、縮小して保存します。そのとき撮影場所などの情報（Exif）は消えます。サーバーには送りません。ブラウザのデータを消すと写真も消えるので、残したい写真は「保存」で端末に保存してください。</li>
@@ -1721,6 +1722,9 @@ $('logimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     io.textContent=`${nl} 件の記録・${np} 枚の写真・${nf} 件のお気に入りを読み込みました（同じものは飛ばしました）`}
   catch(err){io.textContent='読み込めませんでした（このマップで書き出した .zip を選んでください）'}};
 $('logb').onclick=logOpen;
+// 利用数を数えているときは、プライバシーの説明を合わせる（count.js）
+if(window.FUJI_GC&&window.LANG!=='en'){$('privl').textContent='このマップは、利用者を特定できる情報を集めていません。広告もありません。';
+  $('privl').nextElementSibling.insertAdjacentHTML('afterbegin','<li>利用数：どのページが何回見られたかを知るために、<a href="https://www.goatcounter.com/">GoatCounter</a> で数えています。Cookie は使わず、送るのはページの場所（地点名や座標は送りません）、どのサイトから来たか、画面の大きさ、ブラウザの種類だけで、個人は特定できません。</li>')}
 if(window.LANG==='en')$('spotsl').href='spots/en/';$('logx').onclick=()=>$('logd').close();
 // 「場所から日付を探す」の結果カードに、その地点の記録の数を出す
 function logBadge(){const el=$('geo').querySelector('.vlog');if(!el||!st.obs)return;
