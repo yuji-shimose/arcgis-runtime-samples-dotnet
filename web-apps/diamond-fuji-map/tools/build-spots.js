@@ -150,4 +150,6 @@ for (const en of [false, true]) {
 }
 const day = ymd(NOW), urls = [SITE, `${SITE}spots/`, `${SITE}spots/en/`, ...all.flatMap(p => [spotUrl(p, false), spotUrl(p, true)])];
 fs.writeFileSync(path.join(APP, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${u}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+// 同じ物を1つ上（公開サイトのいちばん上 /diamond-fuji-map/sitemap.xml）にも置く。Search Console で sitemap.xml とだけ入れても読めるように
+fs.writeFileSync(path.join(APP, '..', 'sitemap.xml'), fs.readFileSync(path.join(APP, 'sitemap.xml')));
 console.log(`${all.length} 地点 × 2 言語のページと sitemap.xml（${urls.length} 件）を作りました`);
