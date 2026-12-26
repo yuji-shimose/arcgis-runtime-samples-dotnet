@@ -76,6 +76,7 @@ object L {
         "不老山" to "Mt. Furo",
         "座間谷戸山公園" to "Zama Yatoyama Park",
         "高尾山" to "Mt. Takao Summit",
+        "峰山" to "Mt. Mine (Fujino)",
         "東京都庁 展望室" to "Tokyo Metropolitan Gov. Bldg. Observatory",
         "スカイツリー 天望回廊" to "Tokyo Skytree Tembo Galleria",
         "東京タワー" to "Tokyo Tower Observatory",
