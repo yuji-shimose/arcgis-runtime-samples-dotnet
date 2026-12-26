@@ -74,6 +74,7 @@ object L {
         "畦ヶ丸" to "Mt. Azegamaru",
         "菰釣山" to "Mt. Komotsuri",
         "不老山" to "Mt. Furo",
+        "大野山" to "Mt. Ono (Yamakita)",
         "座間谷戸山公園" to "Zama Yatoyama Park",
         "高尾山" to "Mt. Takao Summit",
         "峰山" to "Mt. Mine (Fujino)",
